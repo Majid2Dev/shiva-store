@@ -3,17 +3,20 @@
 بازسازی کامل قالب فروشگاهی «شیوا استور» (RTL، فارسی) با **Next.js 15 (App Router) + TypeScript + Tailwind CSS**.
 تمام تصاویر، فونت (Lahzeh FaNum) و محتوای فارسی از خود قالب اصلی برداشته شده‌اند.
 
+نسخهٔ آنلاین (GitHub Pages): <https://majid2dev.github.io/shiva-store/>
+
 ## اجرا
 
 ```bash
-cd shiva-store
 npm install
-npm run dev      # http://localhost:3000
+npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
 در ریشه مخزن یک `Dockerfile` هست، پس اپ روی محیط‌های ابری (Cloud Run) هم با
-`node server.js` و پورت `$PORT` بالا می‌آید.
+`node server.js` و پورت `$PORT` بالا می‌آید. برای انتشار روی GitHub Pages هم
+workflow در `.github/workflows/pages.yml` خروجی استاتیک را می‌سازد و همان زیرمسیر
+`/shiva-store` را به‌عنوان base path می‌دهد.
 
 ## صفحات (۱۷ حالت قالب)
 
