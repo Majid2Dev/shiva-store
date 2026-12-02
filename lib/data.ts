@@ -2,7 +2,7 @@
    داده‌های قالب شیوا استور — تمام محتوای صفحات در همین فایل متمرکز است
    ------------------------------------------------------------------ */
 
-export const IMG = {
+const RAW_IMG = {
   // محصولات
   panda: '/images/products/thumb_B88D2A43-BA5F-4360-8817-99752E982815_1791277382.png',
   blouse: '/images/products/thumb_DSC01886_1791281696.jpg',
@@ -51,6 +51,15 @@ export const IMG = {
   blog16: '/images/blog/orginal_17904895386733.jpg',
   blog17: '/images/blog/orginal_17907462391735.jpg',
 };
+
+/* وقتی اپ زیر یک زیرمسیر منتشر می‌شود (مثل GitHub Pages) همه مسیرهای تصویر
+   پیشوند همان زیرمسیر را می‌گیرند. این کار باید همین‌جا انجام شود، پیش از آن که
+   PRODUCTS و POSTS از IMG کپی بگیرند. */
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+export const IMG = Object.fromEntries(
+  Object.entries(RAW_IMG).map(([key, src]) => [key, `${BASE_PATH}${src}`]),
+) as unknown as typeof RAW_IMG;
 
 export type Badge = 'new' | 'sale' | 'best';
 
@@ -717,15 +726,3 @@ export const BRANCHES = [
   },
 ];
 
-
-/* ------------------------------------------------------------------
-   وقتی اپ زیر یک زیرمسیر منتشر می‌شود (مثل GitHub Pages) همه مسیرهای
-   تصویر با همان پیشوند بازنویسی می‌شوند.
-   ------------------------------------------------------------------ */
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
-if (BASE_PATH) {
-  const table = IMG as unknown as Record<string, string>;
-  for (const key of Object.keys(table)) {
-    if (!table[key].startsWith('http')) table[key] = `${BASE_PATH}${table[key]}`;
-  }
-}

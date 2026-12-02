@@ -45,7 +45,7 @@ export default function HomeMegamarket() {
       <section className="mx-auto max-w-7xl px-4 py-4">
         <div className="grid gap-4 lg:grid-cols-4">
           <div className="lg:col-span-3">
-            <HeroSlider images={[IMG.slide2, IMG.slide1, IMG.slide3]} className="h-[260px] md:h-[340px]" arrows />
+            <HeroSlider images={[IMG.slide2, IMG.slide1, IMG.slide3]} arrows />
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-4">

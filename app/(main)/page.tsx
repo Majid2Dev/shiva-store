@@ -32,11 +32,6 @@ export default function HomeClassic() {
 
           <Link href="/contact" className="group relative block h-[260px] overflow-hidden rounded-2xl md:h-[320px]">
             <img src={IMG.map} alt="نقشه فروشگاه" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-            <div className="absolute inset-0 bg-gradient-to-t from-white/70 via-transparent to-transparent" />
-            <div className="absolute bottom-4 right-4 left-4">
-              <p className="text-lg font-black text-gray-800">ما اینجا منتظرتوم.</p>
-              <p className="mt-1 text-[11px] text-gray-600">برای مسیریابی فروشگاه حضوری پادمیرا</p>
-            </div>
             <span className="absolute bottom-4 left-4 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md">
               <Pin className="h-4 w-4 text-[#e06d69]" />
             </span>

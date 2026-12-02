@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from '@/components/Icons';
 
 export function HeroSlider({
   images,
-  className = 'h-[260px] md:h-[320px]',
+  className = '',
   arrows = false,
 }: {
   images: string[];
@@ -21,15 +21,17 @@ export function HeroSlider({
 
   return (
     <div className="w-full">
-      <div className={`relative overflow-hidden rounded-2xl shadow-sm ${className}`}>
+      <div className={`relative overflow-hidden rounded-2xl bg-[#f4f4f6] shadow-sm ${className}`}>
         {images.map((src, idx) => (
           <img
             key={src}
             src={src}
             alt=""
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
-              idx === i ? 'opacity-100' : 'opacity-0'
-            }`}
+            className={
+              idx === i
+                ? 'block h-auto w-full transition-opacity duration-700'
+                : 'absolute inset-0 h-full w-full object-cover opacity-0'
+            }
           />
         ))}
 
