@@ -22,7 +22,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -31,7 +31,7 @@ jobs:
         continue-on-error: true
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci
 
       - name: Build static site
         env:

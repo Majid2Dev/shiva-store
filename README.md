@@ -1,22 +1,32 @@
-# شیوا استور — بازنویسی کامل قالب با Next.js
+# فروشگاه لیو — بازنویسی کامل قالب با Next.js
 
-بازسازی کامل قالب فروشگاهی «شیوا استور» (RTL، فارسی) با **Next.js 15 (App Router) + TypeScript + Tailwind CSS**.
+بازسازی کامل قالب فروشگاهی «فروشگاه لیو» (RTL، فارسی) با **Next.js 16.5 (App Router) + TypeScript + Tailwind CSS**.
 تمام تصاویر، فونت (Lahzeh FaNum) و محتوای فارسی از خود قالب اصلی برداشته شده‌اند.
 
 نسخهٔ آنلاین (GitHub Pages): <https://majid2dev.github.io/shiva-store/>
 
 ## اجرا
 
+پروژه با Node.js 24 و lockfile همین مخزن اجرا می‌شود.
+
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run build && npm start
+npm ci
+npm run dev
+npm run lint
+npm run typecheck
+npm run build
+npm start
 ```
 
-در ریشه مخزن یک `Dockerfile` هست، پس اپ روی محیط‌های ابری (Cloud Run) هم با
-`node server.js` و پورت `$PORT` بالا می‌آید. برای انتشار روی GitHub Pages هم
-workflow در `.github/workflows/pages.yml` خروجی استاتیک را می‌سازد و همان زیرمسیر
-`/shiva-store` را به‌عنوان base path می‌دهد.
+برای اجرای خروجی standalone در Docker:
+
+```bash
+docker build -t shiva-store .
+docker run --rm -p 8080:8080 shiva-store
+```
+
+گردش‌کار GitHub Pages پیش‌نمایش استاتیک را با زیرمسیر `/shiva-store` منتشر می‌کند. مسیرهای حساب و خرید بعد از اتصال API روی محیط Node اجرا می‌شوند. اگر بعد از جابه‌جایی کد به `src/` خطای مسیرهای قدیمی دیدید، پوشه تولیدی `.next` را پاک کنید و بررسی را دوباره اجرا کنید.
+
 
 ## صفحات (۱۷ حالت قالب)
 
@@ -25,7 +35,7 @@ workflow در `.github/workflows/pages.yml` خروجی استاتیک را می�
 | `/` | خانه کلاسیک (`index.html`) |
 | `/home-editorial` | خانه ادیتوریال / لوک‌بوک (`index2.html`) |
 | `/home-megamarket` | خانه مگامارکت (`index3.html`) |
-| `/shop` | فروشگاه (`shop.html`) |
+| `/products` | فروشگاه (`shop.html`) |
 | `/category` | دسته‌بندی (`catgory.html`) |
 | `/product` و `/product/[slug]` | محصول (`product.html`) |
 | `/cart` | سبد خرید (`cart.html`) |
@@ -40,21 +50,26 @@ workflow در `.github/workflows/pages.yml` خروجی استاتیک را می�
 | `/503` | نگهداری موقت (`503.html`) |
 | هر مسیر ناشناس | خطای ۴۰۴ (`404.html`) |
 
-## ساختار
+## ساختار و API
 
-```
-app/
-  (main)/            همه صفحات دارای هدر و فوتر
-  authentication/    صفحه ورود بدون هدر/فوتر (مثل قالب)
-components/
-  Header, Footer, cards, ui, ProductDetail, ShopBody, ...
-lib/
-  data.ts            تمام داده‌های قالب (محصولات، مقالات، شعبه‌ها…)
-  format.ts          ارقام و جداکننده هزارگان فارسی
-public/
-  fonts/Lahzeh-FaNumVF.ttf
-  images/{products,banners,instagram,blog,site}
-```
+- `src/app` صفحه‌ها و API داخلی را نگه می‌دارد. `GET /api/catalog.json` کاتالوگ پیش‌نمایش را با `mode: "preview"` و آرایه `products` برمی‌گرداند.
+- `src/components` شامل اجزای فروشگاه، حساب، سبد و چیدمان است.
+- `src/lib/catalog/preview.ts` منبع محصولات نمونه است. محتوا در `src/lib/data.ts` و آدرس دارایی‌ها در `src/lib/assets.ts` قرار دارد.
+- `src/api/callLeeoApi.ts` کلاینت سمت سرور برای اتصال آینده است. درخواست زمان انتظار محدود دارد و پاسخ ناموفق را با وضعیت HTTP گزارش می‌کند. adapter هر عملیات باید پاسخ را پیش از استفاده اعتبارسنجی کند.
+
+### اطلاعات لازم برای اتصال API مستقل
+
+`.env.example` نام متغیرهای اختصاصی شیوا را مشخص می‌کند. برای اتصال زنده، آدرس محیط آزمایشی، قرارداد یا OpenAPI، نمونه درخواست و پاسخ موفق و ناموفق و دسترسی آزمایشی عملیات زیر لازم است. کاتالوگ و خرید از داده‌های پیش‌نمایش استفاده می‌کنند. ورود در اجرای Node از وب‌سرویس و در GitHub Pages از نمایش غیرفعال فرم استفاده می‌کند.
+
+| عملیات | قرارداد مورد نیاز |
+| --- | --- |
+| کاتالوگ، دسته، جستجو، جزئیات | شناسه و slug، صفحه‌بندی و فیلتر، گونه محصول، واحد مبلغ، موجودی، تصویر، پاسخ خالی و خطای ۴۰۴/۵۰۳ |
+| OTP، نشست و حساب | ارسال و تأیید OTP، محدودیت ارسال، تمدید و خروج، پروفایل، انقضا و پاسخ‌های ۴۰۱/۴۲۹ |
+| سبد، آدرس، ارسال و سفارش | سبد مهمان و کاربر، شناسه گونه، قیمت و موجودی معتبر سمت سرور، روش ارسال، ثبت تکرارپذیر و خطای تعارض |
+| پرداخت | ساخت پرداخت، مقصد مجاز، شناسه سفارش، استعلام یا تأیید سمت سرور و حالت‌های ناموفق یا تأییدنشده |
+
+ورود به‌طور پیش‌فرض به `https://api.leeo.ir` وصل می‌شود. برای محیط آزمایشی می‌توانید `LEEO_API_BASE_URL` را تنظیم کنید. پشت پراکسی، `LEEO_SITE_URL` را روی مبدا عمومی فروشگاه تنظیم کنید. فرم و مودال، درخواست و تأیید OTP را از مسیر داخلی `POST /api/auth/otp/` انجام می‌دهند. نشست در کوکی `leeo_access` با `HttpOnly`، `SameSite=Lax` و در HTTPS با `Secure` نگه‌داری می‌شود. داشبورد در اجرای Node نشست را با API پروفایل بررسی می‌کند. قرارداد تحویل فعلی PDF، ارسال پیامک فعال ندارد.
+
 
 ## حالت‌های تعاملی پیاده‌سازی‌شده
 

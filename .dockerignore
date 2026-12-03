@@ -4,3 +4,4 @@ out
 .git
 .github
 *.log
+.env*

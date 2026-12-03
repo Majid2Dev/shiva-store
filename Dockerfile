@@ -1,20 +1,20 @@
 # ---------------------------------------------------------------
-# شیوا استور — Next.js (app router). اجرا با خروجی standalone.
+# فروشگاه لیو — Next.js (app router). اجرا با خروجی standalone.
 # ---------------------------------------------------------------
-FROM node:20-slim AS deps
+FROM node:24-slim AS deps
 WORKDIR /app
-COPY package.json ./
-RUN npm install --no-audit --no-fund
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-FROM node:20-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_OPTIONS=--max-old-space-size=420
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY ./ ./
 RUN npm run build
 
-FROM node:20-slim AS runner
+FROM node:24-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

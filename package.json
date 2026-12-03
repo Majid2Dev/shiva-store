@@ -1,26 +1,33 @@
 {
-  "name": "shiva-store",
+  "name": "leeo-store",
   "version": "1.0.0",
   "private": true,
-  "description": "قالب فروشگاهی شیوا استور — بازنویسی کامل با Next.js و TypeScript",
+  "description": "قالب فروشگاهی فروشگاه لیو — بازنویسی کامل با Next.js و TypeScript",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "next": "^15.1.0",
+    "next": "^16.5.0",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "20.17.6",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "autoprefixer": "10.4.20",
-    "postcss": "8.4.49",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.0",
+    "postcss": "8.5.34",
     "tailwindcss": "3.4.17",
     "typescript": "5.6.3"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
