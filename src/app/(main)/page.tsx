@@ -4,7 +4,8 @@ import { getHomeBanners, type HomeBanner } from '@/lib/home-banners';
 import { HeroSlider } from '@/components/storefront/HeroSlider';
 import { ProductCard, BlogCard } from '@/components/storefront/cards';
 import { Accordion, Countdown, SectionHead, Stars } from '@/components/ui';
-import { listProducts } from '@/lib/catalog/live';
+import { Suspense } from 'react';
+import { CollectionLoading, CollectionsAt } from '@/components/storefront/DynamicProductCollection';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { FAQ, IMG, INSTAGRAM, POSTS, TESTIMONIALS } from '@/lib/data';
 import { faNum, toFa } from '@/lib/format';
@@ -52,8 +53,8 @@ function CampaignRow({ banners, label }: { banners: HomeBanner[]; label: string 
 export default async function HomeClassic() {
   if (process.env.GITHUB_PAGES !== '1') await connection();
   const { slides, styleBanners, secondRow, thirdRow, belowNewest } = await getHomeBanners();
-  const catalog = process.env.GITHUB_PAGES === '1' ? { products: PRODUCTS } : await listProducts(new URLSearchParams({ pageSize: '12' }), true).catch(() => null);
-  const products = catalog?.products ?? [];
+  const preview = process.env.GITHUB_PAGES === '1';
+  const products = preview ? PRODUCTS : [];
   const fresh = products.slice(0, 7);
   const collection = products.slice(7, 12);
 
@@ -63,6 +64,7 @@ export default async function HomeClassic() {
         <HeroSlider images={slides.length ? slides : [IMG.slide1, IMG.slide2, IMG.slide3, IMG.slide4]} />
       </section>
 
+      {!preview && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="HomeTop" /></Suspense>}
       {/* ============ چهار بنر استایل ============ */}
       <section className="mx-auto max-w-7xl px-4 py-2">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -87,8 +89,8 @@ export default async function HomeClassic() {
         </div>
       </section>
 
-      {/* ============ تازه‌ترین‌های فروشگاه لیو ============ */}
-      <section className="mx-auto max-w-7xl px-4 py-8">
+      {!preview && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="HomeMiddle" /></Suspense>}
+      {preview && <section className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-6 rounded-[2rem] bg-gradient-to-b from-[#fdf1f1] to-[#fae6e5] px-5 py-8 md:px-10 md:py-10">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
@@ -123,14 +125,14 @@ export default async function HomeClassic() {
         </div>
 
         <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:gap-[26px]">
-          {!fresh.length && <p role={catalog ? 'status' : 'alert'} className="rounded-2xl bg-white p-5 text-sm">{catalog ? 'هنوز محصولی منتشر نشده است.' : 'دریافت محصولات ممکن نشد.'}</p>}
+
           {fresh.map((p) => (
             <div key={p.id} className="w-[46%] shrink-0 sm:w-[29%] lg:w-[20.3%]">
               <ProductCard p={p} />
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {belowNewest.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pb-6">
@@ -140,7 +142,7 @@ export default async function HomeClassic() {
 
      
 
-      {/* ============ دو ردیف تازه‌ترین‌ها ============ */}
+      {preview && <>
       <section className="mx-auto max-w-7xl px-4 py-10">
         <SectionHead title="تازه ترین های" accent="فروشگاه لیو" href="/products" />
 
@@ -210,6 +212,8 @@ export default async function HomeClassic() {
         </div>
       </section>
 
+      </>}
+      {!preview && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="HomeBottom" /></Suspense>}
       {/* ============ روند خرید ============ */}
       <section className="mx-auto max-w-7xl px-4 py-14">
         <div className="mb-10 text-center">

@@ -1,0 +1,57 @@
+import Link from 'next/link';
+import { Countdown } from '@/components/ui';
+import { ProductCard } from './cards';
+import { listCollections, type Collection } from '@/lib/catalog/collections';
+
+export function CollectionLoading() {
+  return <p role="status" className="mx-auto max-w-7xl px-4 py-4 text-sm">در حال دریافت کالکشن‌ها…</p>;
+}
+
+export async function CollectionsAt({ placement, targetId }: {
+  placement: Parameters<typeof listCollections>[0];
+  targetId?: string;
+}) {
+  const sections = await listCollections(placement, targetId).catch(() => null);
+  if (!sections) return <p role="alert" className="mx-auto max-w-7xl px-4 py-4 text-sm">دریافت کالکشن‌ها ممکن نشد.</p>;
+  return sections.map(collection => <DynamicProductCollection key={collection.slug} collection={collection} />);
+}
+
+export function DynamicProductCollection({ collection, full = false }: { collection: Collection; full?: boolean }) {
+  const { style, products } = collection;
+  const Heading = full ? 'h1' : 'h2';
+  const carousel = !full && style.layoutType === 'Carousel';
+  const end = collection.countdownEndsAtUtc ? Date.parse(collection.countdownEndsAtUtc) : undefined;
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-8" aria-labelledby={'collection-' + collection.slug}>
+      <div className="mb-6 rounded-[2rem] bg-cover bg-center px-5 py-8 md:px-10 md:py-10" style={{
+        backgroundColor: style.backgroundColor,
+        backgroundImage: style.backgroundImageUrl ? 'url(' + JSON.stringify(style.backgroundImageUrl) + ')' : undefined,
+        color: style.textColor,
+      }}>
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div>
+            {collection.badgeText && <p className="mb-3 inline-flex rounded-full bg-white px-3 py-1 text-[11px] font-bold"
+              style={{ color: style.accentColor }}>{collection.badgeText}</p>}
+            <Heading id={'collection-' + collection.slug} className="text-2xl font-black md:text-3xl"
+              style={{ color: style.titleColor }}>{collection.title}</Heading>
+            {collection.description && <p className="mt-2 text-sm leading-7">{collection.description}</p>}
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            {end && Number.isFinite(end) && <Countdown deadline={end} />}
+            {!full && style.showViewAll && <Link href={'/collections/' + collection.slug}
+              className="rounded-full bg-white px-4 py-2 text-xs font-bold" style={{ color: style.accentColor }}>
+              {style.viewAllLabel}
+            </Link>}
+          </div>
+        </div>
+      </div>
+      {products.length === 0 && <p role="status" className="rounded-2xl bg-white p-5 text-sm">محصولی در این کالکشن یافت نشد.</p>}
+      <div className={carousel ? 'no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:gap-[26px]'
+        : 'grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5'}>
+        {products.map(product => <div key={product.id} className={carousel ? 'w-[46%] shrink-0 sm:w-[29%] lg:w-[20.3%]' : undefined}>
+          <ProductCard p={product} />
+        </div>)}
+      </div>
+    </section>
+  );
+}

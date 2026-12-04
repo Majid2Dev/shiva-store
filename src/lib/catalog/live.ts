@@ -10,7 +10,7 @@ type Purchase = {
   discount?: { originalUnitPrice: string; percentage: number; expiresAtUtc: string } | null;
 };
 type Variant = { id: string | number; sku: string; options: Option[]; purchase?: Purchase | null };
-type Row = {
+export type Row = {
   productId: string | number; slug: string; name: string; categoryName: string; brandName?: string;
   mainImage?: string | null; shortDescription?: string | null; representativeVariant?: Variant | null;
   colors?: { name: string; hex: string }[];
@@ -32,7 +32,7 @@ type Detail = Omit<Row, 'mainImage'> & {
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
-function imageUrl(value?: string | null) {
+export function imageUrl(value?: string | null) {
   if (!value || !URL.canParse(value, leeoApiOrigin())) return;
   const url = new URL(value, leeoApiOrigin());
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return;
@@ -53,7 +53,7 @@ function swatch(option: Option) {
   return match ? { name: option.optionLabel, hex: '#' + match[1] } : null;
 }
 
-function toProduct(row: Row): Product | null {
+export function toProduct(row: Row): Product | null {
   const id = Number(row.productId);
   if (!Number.isSafeInteger(id) || id < 1 || typeof row.name !== 'string' || typeof row.slug !== 'string') return null;
   const variant = row.representativeVariant;

@@ -26,7 +26,7 @@ export function ProductPrice({ product, size = 'md', showOriginal = true }: {
 export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: boolean }) {
   const { wishlist, toggleWish } = useShop();
   const liked = wishlist.includes(p.id);
-  const href = '/product/' + p.slug;
+  const href = '/product/' + p.slug + (p.collectionVariantId ? '/?variantId=' + p.collectionVariantId : '');
   const badges = p.badges ?? (p.badge ? [p.badge] : []);
   const colors = [...new Map(p.colors.map(color => [color.hex.toLowerCase(), color])).values()];
   const overflow = colors.length > 4 ? colors.length - 3 : 0;

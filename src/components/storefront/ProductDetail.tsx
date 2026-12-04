@@ -55,7 +55,7 @@ function DealClock({ end }: { end: number }) {
 
 type Catalog = { variants: DetailVariant[]; categorySlug?: string; specifications: { label: string; value: string }[] };
 
-export function ProductDetail({ p, catalog }: { p: Product; catalog?: Catalog }) {
+export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; catalog?: Catalog; initialVariantId?: string }) {
   const { add, wishlist, toggleWish, notify } = useShop();
   const gallery = p.gallery ?? [p.img, PRODUCTS[0].img, PRODUCTS[3].img, PRODUCTS[6].img, PRODUCTS[8].img];
   const [img, setImg] = useState(0);
@@ -69,6 +69,8 @@ export function ProductDetail({ p, catalog }: { p: Product; catalog?: Catalog })
 
   const axes = catalog ? variantAxes(catalog.variants) : [];
   const [selection, setSelection] = useState<VariantSelection>(() => {
+    const initial = catalog?.variants.find(item => item.id === initialVariantId);
+    if (initial) return Object.fromEntries(initial.options.map(option => [String(option.attributeId), String(option.optionId)]));
     const colorAxis = axes[0]?.color ? axes[0] : undefined;
     const available = catalog?.variants.find(item => item.product.live?.available);
     const option = available?.options.find(item => String(item.attributeId) === colorAxis?.id);

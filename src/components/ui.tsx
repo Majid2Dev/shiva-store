@@ -78,20 +78,25 @@ export function Countdown({
   seconds = 0,
   dark = false,
   size = 'md',
+  deadline,
 }: {
   hours?: number;
   minutes?: number;
   seconds?: number;
   dark?: boolean;
   size?: 'sm' | 'md';
+  deadline?: number;
 }) {
-  const [left, setLeft] = useState(hours * 3600 + minutes * 60 + seconds);
+  const [left, setLeft] = useState<number | null>(deadline === undefined ? hours * 3600 + minutes * 60 + seconds : null);
 
   useEffect(() => {
-    const t = setInterval(() => setLeft((v) => (v > 0 ? v - 1 : 0)), 1000);
-    return () => clearInterval(t);
-  }, []);
+    const tick = () => setLeft(v => deadline === undefined ? Math.max(0, (v ?? 0) - 1) : Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const timer = setInterval(tick, 1000);
+    const initial = deadline === undefined ? undefined : setTimeout(tick, 0);
+    return () => { clearInterval(timer); clearTimeout(initial); };
+  }, [deadline]);
 
+  if (left === null || (deadline !== undefined && left === 0)) return null;
   const h = Math.floor(left / 3600);
   const m = Math.floor((left % 3600) / 60);
   const s = left % 60;

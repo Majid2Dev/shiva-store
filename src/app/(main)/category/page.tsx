@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { CollectionLoading, CollectionsAt } from '@/components/storefront/DynamicProductCollection';
 import { ChevronLeft } from '@/components/Icons';
 import { IMG } from '@/lib/data';
 import { categoryHref } from '@/lib/categories';
@@ -50,6 +52,7 @@ export default async function CategoryPage({ searchParams }: {
         </div>
       </div>
 
+      {selected && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="CategoryPage" targetId={selected.id} /></Suspense>}
       {children?.length ? (
         <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
           {children.map((category, index) => (
