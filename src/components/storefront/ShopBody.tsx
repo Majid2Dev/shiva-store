@@ -1,7 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import type { StoreCategory } from '@/lib/categories';
+import type { Product } from '@/lib/catalog/preview';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, toFa } from '@/lib/format';
 import { ShopCard } from '@/components/storefront/cards';
@@ -18,11 +20,14 @@ const CATS = [
 
 const SORTS = ['جدیدترین', 'ارزان‌ترین', 'گران‌ترین', 'محبوب‌ترین', 'بیشترین تخفیف'];
 
-export function ShopBody() {
+type LivePage = { products: Product[]; totalItems: number; totalPages: number };
+const preview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1';
+
+export function ShopBody({ categories = [], initialCategory = '' }: { categories?: StoreCategory[]; initialCategory?: string }) {
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [sort, setSort] = useState('جدیدترین');
   const [sortOpen, setSortOpen] = useState(false);
-  const [cat, setCat] = useState('همه محصولات');
+  const [cat, setCat] = useState(preview ? 'همه محصولات' : initialCategory);
   const [query, setQuery] = useState('');
   const [min, setMin] = useState(0);
   const [max, setMax] = useState(10000000);
@@ -30,7 +35,40 @@ export function ShopBody() {
   const [onSale, setOnSale] = useState(false);
   const [page, setPage] = useState(1);
 
+  const [result, setResult] = useState<{ query: string; data: LivePage | null }>();
+  const [retry, setRetry] = useState(0);
+  const apiQuery = new URLSearchParams({ page: String(page) });
+  if (cat && !preview) {
+    apiQuery.set('categoryId', cat);
+    apiQuery.set('descendants', 'true');
+  }
+  if (query.trim()) apiQuery.set('search', query.trim());
+  if (min > 0) apiQuery.set('minPrice', String(min * 10));
+  if (max < 10000000) apiQuery.set('maxPrice', String(max * 10));
+  if (inStock) apiQuery.set('inStock', 'true');
+  if (sort === 'ارزان‌ترین') apiQuery.set('sort', 'priceAsc');
+  if (sort === 'گران‌ترین') apiQuery.set('sort', 'priceDesc');
+  const request = apiQuery.toString();
+
+  useEffect(() => {
+    if (preview) return;
+    const controller = new AbortController();
+    const prefix = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(prefix + '/api/products/?' + request, { signal: controller.signal });
+        if (!response.ok) throw new Error('Catalog unavailable');
+        const data = await response.json() as LivePage;
+        if (!controller.signal.aborted) setResult({ query: request, data });
+      } catch {
+        if (!controller.signal.aborted) setResult({ query: request, data: null });
+      }
+    }, 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [request, retry]);
+
   const list = useMemo(() => {
+    if (!preview) return [];
     let l = PRODUCTS.filter((p) => {
       if (cat !== 'همه محصولات' && p.cat !== cat) return false;
       if (query && !p.name.includes(query) && !p.brand.includes(query)) return false;
@@ -47,9 +85,15 @@ export function ShopBody() {
   }, [cat, query, min, max, inStock, onSale, sort]);
 
   const perPage = 6;
-  const pages = Math.max(1, Math.ceil(list.length / perPage));
+  const matching = result?.query === request ? result : undefined;
+  const loading = !preview && !matching;
+  const failure = !preview && matching?.data === null;
+  const count = preview ? list.length : matching?.data?.totalItems ?? 0;
+  const pages = Math.max(1, preview ? Math.ceil(list.length / perPage) : matching?.data?.totalPages ?? 0);
   const current = Math.min(page, pages);
-  const shown = list.slice((current - 1) * perPage, current * perPage);
+  const shown = preview ? list.slice((current - 1) * perPage, current * perPage) : matching?.data?.products ?? [];
+  const categoryChoices = preview ? CATS.map(item => ({ ...item, id: item.n })) :
+    [{ n: 'همه محصولات', id: '', c: undefined }, ...categories.map(item => ({ n: item.name, id: item.id, c: undefined }))];
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-8">
@@ -73,7 +117,7 @@ export function ShopBody() {
 
         <div className="flex flex-col items-start gap-1 md:items-end">
           <p className="text-[11px] font-bold text-gray-600">
-            {toFa(list.length)} محصول از ۱۲ کالا
+            {toFa(count)} محصول
           </p>
           <p className="flex items-center gap-1 text-[10px] text-gray-400">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5 text-[#e06d69]">
@@ -101,7 +145,7 @@ export function ShopBody() {
                   setQuery(e.target.value);
                   setPage(1);
                 }}
-                placeholder="جستجو در نتایج فعلی…"
+                maxLength={100} placeholder="جستجو در محصولات…"
                 className="w-full rounded-xl border border-gray-200 bg-[#fafafa] py-2.5 pl-9 pr-3 text-[11px] outline-none focus:border-[#e06d69] focus:ring-4 focus:ring-[#e06d69]/10"
               />
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -114,22 +158,22 @@ export function ShopBody() {
               <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
             </h3>
             <ul className="space-y-1">
-              {CATS.map((c) => (
-                <li key={c.n}>
+              {categoryChoices.map((c) => (
+                <li key={c.id}>
                   <button
                     onClick={() => {
-                      setCat(c.n);
+                      setCat(c.id);
                       setPage(1);
                     }}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[11px] transition-colors ${
-                      cat === c.n ? 'bg-[#e06d69]/10 font-bold text-[#e06d69]' : 'text-gray-600 hover:bg-gray-50'
+                      cat === c.id ? 'bg-[#e06d69]/10 font-bold text-[#e06d69]' : 'text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       <ChevronLeft className="h-3 w-3 text-gray-300" />
                       {c.n}
                     </span>
-                    <span className={cat === c.n ? 'text-[#e06d69]' : 'text-gray-400'}>({toFa(c.c)})</span>
+                    {c.c !== undefined && <span className={cat === c.id ? 'text-[#e06d69]' : 'text-gray-400'}>({toFa(c.c)})</span>}
                   </button>
                 </li>
               ))}
@@ -169,7 +213,7 @@ export function ShopBody() {
                 max={10000000}
                 step={100000}
                 value={min}
-                onChange={(e) => setMin(Number(e.target.value))}
+                onChange={(e) => { setMin(Math.min(max, Number(e.target.value))); setPage(1); }}
                 className="w-full accent-[#e06d69]"
               />
               <input
@@ -178,7 +222,7 @@ export function ShopBody() {
                 max={10000000}
                 step={100000}
                 value={max}
-                onChange={(e) => setMax(Number(e.target.value))}
+                onChange={(e) => { setMax(Math.max(min, Number(e.target.value))); setPage(1); }}
                 className="w-full accent-[#e06d69]"
               />
             </div>
@@ -190,8 +234,8 @@ export function ShopBody() {
           </div>
 
           <div className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4">
-            <Toggle label="فقط کالاهای موجود" checked={inStock} onChange={setInStock} />
-            <Toggle label="فقط تخفیف‌دارها" checked={onSale} onChange={setOnSale} />
+            <Toggle label="فقط کالاهای موجود" checked={inStock} onChange={value => { setInStock(value); setPage(1); }} />
+            {preview && <Toggle label="فقط تخفیف‌دارها" checked={onSale} onChange={setOnSale} />}
           </div>
         </aside>
 
@@ -226,11 +270,12 @@ export function ShopBody() {
               </button>
               {sortOpen && (
                 <ul className="absolute left-0 top-full z-20 mt-2 w-40 overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-xl">
-                  {SORTS.map((s) => (
+                  {(preview ? SORTS : SORTS.slice(0, 3)).map((s) => (
                     <li key={s}>
                       <button
                         onClick={() => {
                           setSort(s);
+                          setPage(1);
                           setSortOpen(false);
                         }}
                         className={`block w-full px-4 py-2 text-right text-[11px] hover:bg-[#e06d69]/5 hover:text-[#e06d69] ${
@@ -246,16 +291,26 @@ export function ShopBody() {
             </div>
 
             <span className="text-[10px] text-gray-400">
-              {toFa(list.length)} محصول از ۱۲
+              {toFa(count)} محصول
             </span>
           </div>
 
-          {shown.length === 0 ? (
+          {loading ? (
+            <div aria-busy="true" aria-label="دریافت محصولات" className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-gray-200" />)}
+            </div>
+          ) : failure ? (
+            <div role="alert" className="rounded-2xl border border-gray-100 bg-white py-16 text-center">
+              <p>دریافت محصولات ممکن نشد.</p>
+              <button onClick={() => setRetry(value => value + 1)} className="mt-3 text-xs font-bold text-[#e06d69]">تلاش دوباره</button>
+            </div>
+          ) : shown.length === 0 ? (
             <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center">
               <p className="text-sm font-bold text-gray-700">محصولی با این فیلترها پیدا نشد</p>
               <button
                 onClick={() => {
-                  setCat('همه محصولات');
+                  setCat(preview ? 'همه محصولات' : '');
+                  setPage(1);
                   setQuery('');
                   setMin(0);
                   setMax(10000000);
@@ -284,7 +339,7 @@ export function ShopBody() {
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
-              {Array.from({ length: pages }).map((_, i) => (
+              {Array.from({ length: Math.min(7, pages) }, (_, index) => Math.min(Math.max(0, current - 4), Math.max(0, pages - 7)) + index).map((i) => (
                 <button
                   key={i}
                   onClick={() => setPage(i + 1)}

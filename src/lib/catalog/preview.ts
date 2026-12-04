@@ -8,7 +8,7 @@ export interface Product {
   name: string;
   brand: string;
   code: string;
-  cat: 'زنانه' | 'مردانه' | 'بچگانه' | 'کفش' | 'اکسسوری';
+  cat: string;
   group: string;
   price: number;
   discount: number;
@@ -16,6 +16,7 @@ export interface Product {
   rating: number;
   reviews: number;
   badge?: Badge;
+  badges?: Badge[];
   img: string;
   gallery?: string[];
   colors: { name: string; hex: string }[];
@@ -23,6 +24,7 @@ export interface Product {
   material: string;
   season: string;
   desc: string;
+  live?: { available: boolean; priceIrr?: string; originalIrr?: string; offerEnd?: number };
 }
 
 /* ۱۲ محصول فروشگاه — برگرفته از خود قالب */

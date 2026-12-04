@@ -1,9 +1,14 @@
+import { getCategories } from '@/lib/categories-server';
 import { ShopBody } from '@/components/storefront/ShopBody';
 
-export default function ProductsPage() {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ categoryId?: string }> }) {
+  const preview = process.env.GITHUB_PAGES === '1';
+  const query = preview ? {} : await searchParams;
+  const initialCategory = typeof query.categoryId === 'string' && /^[1-9][0-9]*$/.test(query.categoryId) ? query.categoryId : '';
+  const categories = preview ? [] : await getCategories().catch(() => []);
   return (
     <>
-      <ShopBody />
+      <ShopBody key={initialCategory} categories={categories} initialCategory={initialCategory} />
       <section className="mx-auto max-w-7xl px-4 py-8">
         <div className="rounded-[2rem] bg-white p-6 text-center md:p-8">
           <h2 className="text-lg font-black text-gray-800">همه کالکشن‌های فروشگاه لیو</h2>

@@ -3,74 +3,78 @@
 import Link from 'next/link';
 import { type Product } from '@/lib/catalog/preview';
 import { IMG, type Post } from '@/lib/data';
-import { faNum, oldPrice, toFa } from '@/lib/format';
+import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Badge, Price, Progress, Stars } from '@/components/ui';
-import { Bag, ChevronLeft, Heart, HeartFill, Star } from '@/components/Icons';
+import { Bag, ChevronLeft, Heart, HeartFill, Plus, Star } from '@/components/Icons';
+
+export function ProductPrice({ product, size = 'md', showOriginal = true }: {
+  product: Product; size?: 'sm' | 'md' | 'lg'; showOriginal?: boolean;
+}) {
+  if (!product.live) return <Price value={product.price} old={showOriginal ? oldPrice(product.price, product.discount) : undefined} size={size} />;
+  const { priceIrr, originalIrr } = product.live;
+  const font = size === 'lg' ? 'text-xl' : size === 'sm' ? 'text-xs' : 'text-sm';
+  return <span className="flex flex-col items-end leading-tight">
+    {showOriginal && originalIrr && <span className="text-[10px] text-gray-400 line-through decoration-[#e06d69]/60">{formatRetailToman(originalIrr)}</span>}
+    <span className={font + ' font-extrabold text-[#e06d69]'}>
+      {priceIrr === undefined ? 'قیمت در دسترس نیست' : <>{formatRetailToman(priceIrr)} <span className="text-[10px] font-bold text-gray-500">تومان</span></>}
+    </span>
+  </span>;
+}
 
 /* ---------- کارت تازه‌ترین‌ها (خانه کلاسیک) ---------- */
 export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: boolean }) {
   const { wishlist, toggleWish } = useShop();
   const liked = wishlist.includes(p.id);
-  const old = oldPrice(p.price, p.discount);
+  const href = '/product/' + p.slug;
+  const badges = p.badges ?? (p.badge ? [p.badge] : []);
+  const colors = [...new Map(p.colors.map(color => [color.hex.toLowerCase(), color])).values()];
+  const overflow = colors.length > 4 ? colors.length - 3 : 0;
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-gray-200/60">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[24px] bg-white">
       <div className="relative">
-        <Link href={`/product/${p.slug}`} className="block overflow-hidden">
-          <img
-            src={p.img}
-            alt={p.name}
-            className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
+        <Link href={href} className="block overflow-hidden">
+          <img src={p.img} alt={p.name} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         </Link>
-        <button
-          onClick={() => toggleWish(p.id)}
-          aria-label="علاقه‌مندی"
-          className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur transition-colors ${
-            liked ? 'text-[#e06d69]' : 'text-gray-500 hover:text-[#e06d69]'
-          }`}
-        >
+        <button type="button" onClick={() => toggleWish(p.id)} aria-label="علاقه‌مندی" aria-pressed={liked}
+          className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-gray-600 shadow-sm aria-pressed:text-coral">
           {liked ? <HeartFill className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
         </button>
-        <div className="absolute left-2.5 top-2.5 flex flex-col gap-1.5">
-          {p.badge && <Badge kind={p.badge} />}
-          {p.discount > 0 && (
-            <span className="rounded-full bg-[#c94459] px-2.5 py-1 text-[10px] font-bold text-white">
-              ٪{toFa(p.discount)} تخفیف
-            </span>
+        <div className="absolute right-3 top-3 flex flex-col items-start gap-1">
+          {badges.map(badge => <Badge key={badge} kind={badge} />)}
+          {p.discount > 0 && !badges.includes('sale') && (
+            <span className="rounded-full bg-[#c94459] px-2.5 py-1 text-[10px] font-bold text-white">٪{toFa(p.discount)} تخفیف</span>
           )}
         </div>
-        {p.stock <= 4 && p.stock > 0 && (
-          <div className="absolute inset-x-0 bottom-0 bg-gray-900/75 py-1.5 text-center text-[10px] font-bold text-white backdrop-blur-sm">
-            فقط {toFa(p.stock)} عدد باقی مانده
-          </div>
-        )}
       </div>
 
-      <div className="flex flex-1 flex-col p-3">
-        <div className="mb-1.5 flex items-center justify-end gap-1 text-[10px] text-gray-400">
-          <span>({toFa(p.reviews)})</span>
-          <Stars value={p.rating} className="h-2.5 w-2.5" />
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-4">
+        <div className="mb-1.5 flex min-h-4 items-center gap-1 text-[10px] text-gray-400">
+          {p.reviews > 0 && p.rating > 0 && <><Stars value={p.rating} className="h-2.5 w-2.5" /><span>({toFa(p.reviews)})</span></>}
         </div>
-        <Link href={`/product/${p.slug}`} className="line-clamp-1 text-[13px] font-bold text-gray-800 transition-colors hover:text-[#e06d69]">
+        <Link href={href} className="line-clamp-1 text-sm font-black text-gray-800 transition-colors hover:text-coral">
           {p.name}
         </Link>
-        <span className="mt-0.5 text-[10px] text-gray-400">کد {p.code}</span>
-
+        <p className="mt-1 min-h-4 text-[10px] text-gray-400">{p.code ? 'کد ' + toFa(p.code) : ''}</p>
+        <div className="mb-6 mt-3 flex min-h-5 items-center gap-1.5">
+          {colors.slice(0, overflow ? 3 : 4).map(color => (
+            <span key={color.hex} role="img" aria-label={color.name} title={color.name}
+              className="h-5 w-5 shrink-0 rounded-full ring-1 ring-gray-200" style={{ backgroundColor: color.hex }} />
+          ))}
+          {overflow > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-50 px-1 text-[9px] text-gray-500 ring-1 ring-gray-200">+{toFa(overflow)}</span>}
+        </div>
         {showPrice && (
-          <div className="mt-auto flex items-end justify-between pt-2">
-            <div className="flex items-center gap-1">
-              {p.colors.slice(0, 3).map((c) => (
-                <span key={c.hex} className="h-3.5 w-3.5 rounded-full ring-1 ring-gray-200" style={{ background: c.hex }} />
-              ))}
-              {p.colors.length > 3 && <span className="text-[9px] text-gray-400">+{toFa(p.colors.length - 3)}</span>}
-            </div>
-            <Price value={p.price} old={old} size="sm" />
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
+            <ProductPrice product={p} showOriginal={false} />
+            <Link href={href} aria-label={'انتخاب محصول ' + p.name}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e06d69] text-white shadow-md shadow-[#e06d69]/30 hover:bg-[#d45853]">
+              <Plus className="h-4 w-4" />
+            </Link>
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -78,8 +82,7 @@ export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: b
 export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'list' }) {
   const { add, wishlist, toggleWish } = useShop();
   const liked = wishlist.includes(p.id);
-  const old = oldPrice(p.price, p.discount);
-  const out = p.stock === 0;
+  const out = p.live ? !p.live.available : p.stock === 0;
 
   const onAdd = () =>
     add({
@@ -105,8 +108,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-[#e06d69]">{p.brand}</span>
             <div className="flex items-center gap-1 text-[10px] text-gray-400">
-              <span>({toFa(p.reviews)})</span>
-              <Stars value={p.rating} className="h-2.5 w-2.5" />
+              {(!p.live || p.reviews > 0) && <><span>({toFa(p.reviews)})</span><Stars value={p.rating} className="h-2.5 w-2.5" /></>}
             </div>
           </div>
           <Link href={`/product/${p.slug}`} className="mt-1 text-sm font-bold text-gray-800 hover:text-[#e06d69]">
@@ -114,14 +116,16 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
           </Link>
           <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-gray-400">{p.desc}</p>
           <div className="mt-auto flex items-center justify-between pt-2">
-            <button
+            {p.live ? (
+              <Link href={`/product/${p.slug}`} className="rounded-xl bg-[#e06d69] px-4 py-2 text-[11px] font-bold text-white">مشاهده محصول</Link>
+            ) : <button
               onClick={onAdd}
               disabled={out}
               className="rounded-xl bg-[#e06d69] px-4 py-2 text-[11px] font-bold text-white transition-colors hover:bg-[#d45853] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
             >
               افزودن به سبد
-            </button>
-            <Price value={p.price} old={old} />
+            </button>}
+            <ProductPrice product={p} />
           </div>
         </div>
       </div>
@@ -134,6 +138,11 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
         <Link href={`/product/${p.slug}`}>
           <img src={p.img} alt={p.name} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         </Link>
+        {!out && p.live && p.stock > 0 && (
+          <p className="absolute inset-x-0 bottom-0 bg-gray-900/75 py-1.5 text-center text-[10px] font-bold text-white">
+            فقط {toFa(p.stock)} عدد باقی مانده
+          </p>
+        )}
         {out && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
             <span className="rounded-full bg-gray-800 px-4 py-1.5 text-[11px] font-bold text-white">ناموجود</span>
@@ -164,8 +173,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
             ))}
           </div>
           <div className="flex items-center gap-1 text-[10px] text-gray-400">
-            <span>({toFa(p.reviews)})</span>
-            <Stars value={p.rating} className="h-2.5 w-2.5" />
+            {(!p.live || p.reviews > 0) && <><span>({toFa(p.reviews)})</span><Stars value={p.rating} className="h-2.5 w-2.5" /></>}
           </div>
         </div>
         <Link href={`/product/${p.slug}`} className="line-clamp-1 text-[13px] font-bold text-gray-800 hover:text-[#e06d69]">
@@ -173,16 +181,18 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
         </Link>
         <div className="mt-2 flex items-center justify-between">
           <span className="text-[10px] text-gray-400">{p.brand}</span>
-          <Price value={p.price} old={old} size="sm" />
+          <ProductPrice product={p} size="sm" />
         </div>
-        <button
+        {p.live ? (
+          <Link href={`/product/${p.slug}`} className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#e06d69] py-2.5 text-[11px] font-bold text-white">مشاهده محصول</Link>
+        ) : <button
           onClick={onAdd}
           disabled={out}
           className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#e06d69] py-2.5 text-[11px] font-bold text-white transition-all hover:bg-[#d45853] hover:shadow-lg hover:shadow-[#e06d69]/20 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
         >
           <Bag className="h-3.5 w-3.5" />
           {out ? 'ناموجود' : 'افزودن به سبد'}
-        </button>
+        </button>}
       </div>
     </div>
   );
@@ -191,7 +201,6 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
 /* ---------- کارت بازار (مگامارکت) ---------- */
 export function MarketCard({ p }: { p: Product }) {
   const { add } = useShop();
-  const old = oldPrice(p.price, p.discount);
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all hover:shadow-lg hover:shadow-gray-200/60">
@@ -215,14 +224,14 @@ export function MarketCard({ p }: { p: Product }) {
           {p.name}
         </Link>
         <div className="mt-1.5 flex items-center gap-2 text-[9px]">
-          {p.stock <= 5 ? (
+          {p.stock > 0 && p.stock <= 5 ? (
             <span className="rounded bg-amber-50 px-1.5 py-0.5 font-bold text-amber-600">تنها {toFa(p.stock)} عدد</span>
           ) : (
             <span className="font-bold text-emerald-600">ارسال رایگان</span>
           )}
         </div>
         <div className="mt-auto flex items-end justify-between pt-3">
-          <Price value={p.price} old={old} />
+          <ProductPrice product={p} />
           <button
             onClick={() =>
               add({
@@ -250,8 +259,7 @@ export function MarketCard({ p }: { p: Product }) {
 /* ---------- کارت ادیتوریال (خانه دوم) ---------- */
 export function EditorialCard({ p }: { p: Product }) {
   const { add } = useShop();
-  const old = oldPrice(p.price, p.discount);
-  const sold = Math.min(95, 40 + p.reviews % 50);
+  const sold = p.live ? undefined : Math.min(95, 40 + p.reviews % 50);
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-3xl bg-white p-3 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60">
@@ -284,8 +292,8 @@ export function EditorialCard({ p }: { p: Product }) {
         </div>
 
         <div className="mt-2">
-          <p className="mb-1 text-[9px] font-bold text-amber-600">فقط {toFa(Math.max(2, p.stock))} عدد باقی مانده</p>
-          <Progress value={sold} tone="amber" />
+          <p className="mb-1 text-[9px] font-bold text-amber-600">{p.stock > 0 ? 'فقط ' + toFa(p.stock) + ' عدد باقی مانده' : p.live?.available ? 'موجود' : 'ناموجود'}</p>
+          {sold !== undefined && <Progress value={sold} tone="amber" />}
         </div>
 
         <div className="mt-3 flex items-end justify-between">
@@ -310,7 +318,7 @@ export function EditorialCard({ p }: { p: Product }) {
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
           </button>
-          <Price value={p.price} old={old} />
+          <ProductPrice product={p} />
         </div>
       </div>
     </div>

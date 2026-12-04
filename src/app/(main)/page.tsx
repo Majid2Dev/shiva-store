@@ -4,6 +4,7 @@ import { getHomeBanners, type HomeBanner } from '@/lib/home-banners';
 import { HeroSlider } from '@/components/storefront/HeroSlider';
 import { ProductCard, BlogCard } from '@/components/storefront/cards';
 import { Accordion, Countdown, SectionHead, Stars } from '@/components/ui';
+import { listProducts } from '@/lib/catalog/live';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { FAQ, IMG, INSTAGRAM, POSTS, TESTIMONIALS } from '@/lib/data';
 import { faNum, toFa } from '@/lib/format';
@@ -51,8 +52,10 @@ function CampaignRow({ banners, label }: { banners: HomeBanner[]; label: string 
 export default async function HomeClassic() {
   if (process.env.GITHUB_PAGES !== '1') await connection();
   const { slides, styleBanners, secondRow, thirdRow, belowNewest } = await getHomeBanners();
-  const fresh = PRODUCTS.slice(0, 7);
-  const collection = [PRODUCTS[7], PRODUCTS[2], PRODUCTS[4], PRODUCTS[6], PRODUCTS[9]];
+  const catalog = process.env.GITHUB_PAGES === '1' ? { products: PRODUCTS } : await listProducts(new URLSearchParams({ pageSize: '12' }), true).catch(() => null);
+  const products = catalog?.products ?? [];
+  const fresh = products.slice(0, 7);
+  const collection = products.slice(7, 12);
 
   return (
     <>
@@ -119,9 +122,10 @@ export default async function HomeClassic() {
           </div>
         </div>
 
-        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
+        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:gap-[26px]">
+          {!fresh.length && <p role={catalog ? 'status' : 'alert'} className="rounded-2xl bg-white p-5 text-sm">{catalog ? 'هنوز محصولی منتشر نشده است.' : 'دریافت محصولات ممکن نشد.'}</p>}
           {fresh.map((p) => (
-            <div key={p.id} className="w-[46%] shrink-0 sm:w-[31%] lg:w-[19%]">
+            <div key={p.id} className="w-[46%] shrink-0 sm:w-[29%] lg:w-[20.3%]">
               <ProductCard p={p} />
             </div>
           ))}
@@ -145,9 +149,9 @@ export default async function HomeClassic() {
       <section className="mx-auto max-w-7xl px-4 py-10">
         <SectionHead title="تازه ترین های" accent="فروشگاه لیو" href="/products" />
 
-        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
-          {[...PRODUCTS.slice(1, 8)].map((p) => (
-            <div key={p.id} className="w-[46%] shrink-0 sm:w-[31%] lg:w-[19%]">
+        <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:gap-[26px]">
+          {products.slice(1, 8).map((p) => (
+            <div key={p.id} className="w-[46%] shrink-0 sm:w-[29%] lg:w-[20.3%]">
               <ProductCard p={p} />
             </div>
           ))}

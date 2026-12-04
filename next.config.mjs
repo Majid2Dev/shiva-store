@@ -5,7 +5,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const nextConfig = {
   // روی گیت‌هاب پیجز خروجی استاتیک ساخته می‌شود؛ در داکر همان standalone.
   ...(isPages ? { output: 'export' } : { output: 'standalone' }),
-  pageExtensions: isPages ? ['ts', 'tsx'] : ['ts', 'tsx', 'js'],
+  pageExtensions: isPages ? ['preview.tsx', 'ts', 'tsx'] : ['connected.tsx', 'ts', 'tsx', 'js'],
   env: { NEXT_PUBLIC_STATIC_PREVIEW: isPages ? '1' : '0' },
   basePath: basePath || undefined,
   assetPrefix: basePath || undefined,

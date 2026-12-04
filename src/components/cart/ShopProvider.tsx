@@ -76,7 +76,7 @@ interface ShopState {
 const ShopContext = createContext<ShopState | null>(null);
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(START);
+  const [items, setItems] = useState<CartItem[]>(process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1' ? START : []);
   const [toast, setToast] = useState<string | null>(null);
   const [wishlist, setWishlist] = useState<number[]>([]);
 

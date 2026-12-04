@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { EditorialCard } from '@/components/storefront/cards';
 import { Countdown, Progress, SectionHead, Stars } from '@/components/ui';
@@ -21,6 +22,7 @@ import {
 } from '@/components/Icons';
 
 export default function HomeEditorial() {
+  if (process.env.GITHUB_PAGES !== '1') redirect('/');
   const week = PRODUCTS.slice(0, 8);
 
   return (

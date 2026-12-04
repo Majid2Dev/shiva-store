@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { HeroSlider } from '@/components/storefront/HeroSlider';
 import { CatalogGrid } from '@/components/storefront/CatalogGrid';
@@ -40,6 +41,7 @@ const CAT_LIST = [
 ];
 
 export default function HomeMegamarket() {
+  if (process.env.GITHUB_PAGES !== '1') redirect('/');
   return (
     <>
       {/* ============ هیرو ============ */}

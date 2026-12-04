@@ -65,8 +65,8 @@ export default async function CategoryPage({ searchParams }: {
           <p role={categories ? undefined : 'alert'} className="text-sm font-bold text-gray-700">
             {!categories ? 'دریافت دسته‌بندی‌ها ممکن نشد.' : selected ? 'این دسته زیردسته‌ای ندارد.' : 'هنوز دسته‌بندی‌ای منتشر نشده است.'}
           </p>
-          <Link href={categories ? '/products' : categoryHref(typeof slug === 'string' ? slug : undefined)} className="mt-3 inline-block text-[11px] font-bold text-[#e06d69]">
-            {categories ? 'مشاهده همه محصولات' : 'تلاش دوباره'}
+          <Link href={selected ? '/products/?categoryId=' + selected.id : categories ? '/products' : categoryHref(typeof slug === 'string' ? slug : undefined)} className="mt-3 inline-block text-[11px] font-bold text-[#e06d69]">
+            {selected ? 'مشاهده محصولات این دسته' : categories ? 'مشاهده همه محصولات' : 'تلاش دوباره'}
           </Link>
         </div>
       )}
