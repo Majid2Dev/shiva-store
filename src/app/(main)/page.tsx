@@ -138,12 +138,7 @@ export default async function HomeClassic() {
         </section>
       )}
 
-      {/* ============ بنر بله / اینستاگرام ============ */}
-      <section className="mx-auto max-w-7xl px-4">
-        <Link href="/blog" className="block overflow-hidden rounded-2xl">
-          <img src={IMG.bale} alt="اینستاگرام همراه شما در بله" className="w-full object-cover" />
-        </Link>
-      </section>
+     
 
       {/* ============ دو ردیف تازه‌ترین‌ها ============ */}
       <section className="mx-auto max-w-7xl px-4 py-10">
