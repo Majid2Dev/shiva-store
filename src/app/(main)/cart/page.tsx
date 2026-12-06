@@ -1,5 +1,6 @@
 'use client';
 
+import { LiveCheckout } from '@/components/storefront/LiveCheckout';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useShop } from '@/components/cart/ShopProvider';
@@ -24,6 +25,10 @@ import {
 const SAVED = { name: 'شومیز لینن زارا عنابی', price: 524650, img: PRODUCTS[9].img };
 
 export default function CartPage() {
+  return process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1' ? <PreviewCart /> : <div className="mx-auto max-w-7xl px-4 pb-10"><h1 className="mb-4 text-xl font-black">سبد خرید</h1><LiveCheckout /></div>;
+}
+
+function PreviewCart() {
   const { items, setQty, remove, clear, total } = useShop();
   const [selected, setSelected] = useState<number[]>(items.map((i) => i.id));
   const [coupon, setCoupon] = useState('');

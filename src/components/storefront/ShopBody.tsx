@@ -23,7 +23,11 @@ const SORTS = ['جدیدترین', 'ارزان‌ترین', 'گران‌ترین
 type LivePage = { products: Product[]; totalItems: number; totalPages: number };
 const preview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1';
 
-export function ShopBody({ categories = [], initialCategory = '' }: { categories?: StoreCategory[]; initialCategory?: string }) {
+export function ShopBody({ categories = [], initialCategory = '', embedded = false }: {
+  categories?: StoreCategory[];
+  initialCategory?: string;
+  embedded?: boolean;
+}) {
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [sort, setSort] = useState('جدیدترین');
   const [sortOpen, setSortOpen] = useState(false);
@@ -96,9 +100,9 @@ export function ShopBody({ categories = [], initialCategory = '' }: { categories
     [{ n: 'همه محصولات', id: '', c: undefined }, ...categories.map(item => ({ n: item.name, id: item.id, c: undefined }))];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-8">
+    <div className={embedded ? undefined : "mx-auto max-w-7xl px-4 pb-8"}>
       {/* سرصفحه */}
-      <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      {!embedded && <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <nav className="mb-3 flex items-center gap-1.5 text-[10px] text-gray-400">
             <Link href="/" className="hover:text-[#e06d69]">خانه</Link>
@@ -126,7 +130,7 @@ export function ShopBody({ categories = [], initialCategory = '' }: { categories
             ارسال رایگان برای خریدهای بالای ۵۰۰ هزار تومان
           </p>
         </div>
-      </div>
+      </div>}
 
       <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
         {/* سایدبار فیلتر */}
@@ -152,7 +156,7 @@ export function ShopBody({ categories = [], initialCategory = '' }: { categories
             </div>
           </div>
 
-          <div className="rounded-2xl border border-gray-100 bg-white p-4">
+          {!embedded && <div className="rounded-2xl border border-gray-100 bg-white p-4">
             <h3 className="mb-3 flex items-center justify-between text-sm font-extrabold text-gray-800">
               دسته‌بندی
               <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
@@ -178,7 +182,7 @@ export function ShopBody({ categories = [], initialCategory = '' }: { categories
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
 
           <div className="rounded-2xl border border-gray-100 bg-white p-4">
             <h3 className="mb-4 flex items-center justify-between text-sm font-extrabold text-gray-800">
@@ -309,7 +313,7 @@ export function ShopBody({ categories = [], initialCategory = '' }: { categories
               <p className="text-sm font-bold text-gray-700">محصولی با این فیلترها پیدا نشد</p>
               <button
                 onClick={() => {
-                  setCat(preview ? 'همه محصولات' : '');
+                  setCat(preview ? 'همه محصولات' : initialCategory);
                   setPage(1);
                   setQuery('');
                   setMin(0);

@@ -26,6 +26,8 @@ type Detail = Omit<Row, 'mainImage'> & {
   variants: Variant[];
   categorySlug?: string;
   specifications?: { displayName: string; unit?: string; textValue?: string; decimalValue?: string | number; boolValue?: boolean; optionLabel?: string }[];
+  productReference?: string;
+  datasheet?: { downloadUrl?: string } | null;
   hasMore: boolean;
   nextAfterVariantId: string | number | null;
 };
@@ -68,7 +70,7 @@ export function toProduct(row: Row): Product | null {
     return color ? [color] : [];
   });
   return {
-    id, slug: String(row.productId), name: row.name, brand: row.brandName ?? '',
+    id, slug: row.slug, name: row.name, brand: row.brandName ?? '',
     code: variant?.sku ?? '', cat: row.categoryName, group: row.categoryName,
     price: 0, discount: discounted ? discount!.percentage : 0,
     stock: available ? offer?.lowStockQuantity ?? 0 : 0,
@@ -97,7 +99,7 @@ export async function listProducts(query: URLSearchParams, includeLegacyColors =
       if (!product || !includeLegacyColors || Array.isArray(row.colors)) return product;
 
       // Older API deployments expose colors and purchase details only on the SKU response.
-      const detail = await readProduct(product.slug).catch(() => null);
+      const detail = await readProduct(String(product.id)).catch(() => null);
       if (!detail) return product;
       const variants = detail.variants.map(item => item.product);
       const colors = [...new Map(variants.flatMap(item => item.colors).map(color => [color.hex.toLowerCase(), color])).values()];
@@ -117,6 +119,15 @@ export async function listProducts(query: URLSearchParams, includeLegacyColors =
     for (const product of batch) if (product) products.push(product);
   }
   return { products, totalItems: payload.totalItems!, totalPages: payload.totalPages! };
+}
+
+export async function readProductBySlug(slug: string) {
+  const result = await callLeeoApi('/v1/Product/ProductDetailsBySlug?' + new URLSearchParams({ slug })) as {
+    isSuccess?: boolean; data?: { id?: number | string };
+  };
+  if (!result?.isSuccess || !result.data?.id) return null;
+  if (typeof result.data.id === 'number' && !Number.isSafeInteger(result.data.id)) throw new Error('Invalid product ID');
+  return readProduct(String(result.data.id));
 }
 
 export async function readProduct(id: string) {
@@ -151,6 +162,8 @@ export async function readProduct(id: string) {
   });
   return { product: { ...product, gallery: [...new Set([product.img, ...photos])] },
     categorySlug: detail.categorySlug,
+    productReference: typeof detail.productReference === 'string' && /^LOC\/[0-9]{6,}$/.test(detail.productReference) ? detail.productReference : 'LOC/' + id.padStart(6, '0'),
+    datasheetUrl: imageUrl(detail.datasheet?.downloadUrl),
     specifications: (detail.specifications ?? []).flatMap(spec => {
       const value = spec.optionLabel ?? spec.textValue ?? spec.decimalValue ??
         (typeof spec.boolValue === 'boolean' ? spec.boolValue ? 'بله' : 'خیر' : null);

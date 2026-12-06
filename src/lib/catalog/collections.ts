@@ -4,7 +4,7 @@ import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
 import { imageUrl, toProduct, type Row } from './live';
 import type { Product } from './preview';
 
-type Placement = 'HomeTop' | 'HomeMiddle' | 'HomeBottom' | 'CategoryPage';
+type Placement = 'HomeTop' | 'HomeMiddle' | 'HomeBottom' | 'CategoryPage' | 'Checkout';
 type Style = {
   backgroundColor: string;
   backgroundImageUrl?: string | null;

@@ -5,7 +5,7 @@ import { ShopProvider } from '@/components/cart/ShopProvider';
 
 export const metadata: Metadata = {
   title: STORE_NAME,
-  icons: { icon: LOGOS.square },
+  icons: { icon: LOGOS.header },
   description:
     'قالب فروشگاهی فروشگاه لیو؛ سه حال‌وهوای متفاوت برای صفحه اصلی و ۱۴ صفحه داخلی، کاملاً راست‌چین و بازنویسی‌شده با Next.js.',
 };

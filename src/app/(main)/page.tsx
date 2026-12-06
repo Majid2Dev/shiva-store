@@ -1,11 +1,17 @@
+import { createHash } from 'node:crypto';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getHomeBanners, type HomeBanner } from '@/lib/home-banners';
-import { HeroSlider } from '@/components/storefront/HeroSlider';
+import { categoryHref } from '@/lib/categories';
+import { getCategories } from '@/lib/categories-server';
+import { listProducts } from '@/lib/catalog/live';
+import { listHomeProductRows } from '@/lib/catalog/home-products';
+import { listCollections } from '@/lib/catalog/collections';
+import { HeroSlider, ScrollRow } from '@/components/storefront/HeroSlider';
 import { ProductCard, BlogCard } from '@/components/storefront/cards';
 import { Accordion, Countdown, SectionHead, Stars } from '@/components/ui';
 import { Suspense } from 'react';
-import { CollectionLoading, CollectionsAt } from '@/components/storefront/DynamicProductCollection';
+import { CollectionLoading, DynamicProductCollection } from '@/components/storefront/DynamicProductCollection';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { FAQ, IMG, INSTAGRAM, POSTS, TESTIMONIALS } from '@/lib/data';
 import { faNum, toFa } from '@/lib/format';
@@ -50,9 +56,69 @@ function CampaignRow({ banners, label }: { banners: HomeBanner[]; label: string 
   );
 }
 
+async function HomeCategoryRows({ banners }: { banners: HomeBanner[] }) {
+  const categories = await getCategories().catch(() => null);
+  const mainCategories = categories?.filter(category => category.parentId === null) ?? [];
+  const rows = [];
+  for (let i = 0; i < mainCategories.length; i += 4) {
+    rows.push(...await Promise.all(mainCategories.slice(i, i + 4).map(async category => {
+      const query = new URLSearchParams({ categoryId: category.id, descendants: 'true', pageSize: '20' });
+      const result = await listProducts(query).catch(() => null);
+      return { category, products: result?.products ?? [] };
+    })));
+  }
+
+  const visibleRows = rows.filter(row => row.products.length);
+  return <>
+    {!categories && <p role="status" className="mx-auto max-w-7xl px-4 py-4 text-sm">دریافت دسته‌بندی‌ها ممکن نشد.</p>}
+    {visibleRows.map(({ category, products }, index) => (
+    <section key={category.id} className="mx-auto max-w-7xl space-y-3 px-4 py-4" aria-labelledby={'home-category-' + category.id}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={'home-category-' + category.id} className="text-lg font-black md:text-2xl">{category.name}</h2>
+        <Link href={categoryHref(category.slug)} className="flex items-center gap-1 text-xs font-bold text-[#a33e3c]">
+          مشاهده همه <ChevronLeft className="h-4 w-4" />
+        </Link>
+      </div>
+      <ScrollRow key={createHash('sha256').update(JSON.stringify(products)).digest('base64url')}>
+        {products.map(product => <div key={product.id} className="w-[46%] shrink-0 sm:w-[29%] lg:w-[20.3%]">
+          <ProductCard p={product} />
+        </div>)}
+      </ScrollRow>
+      {banners[index] && <CampaignRow banners={[banners[index]]} label={'بنر ' + category.name} />}
+    </section>
+    ))}
+    {banners.length > visibleRows.length && <div className="mx-auto max-w-7xl space-y-3 px-4 py-3">
+      {banners.slice(visibleRows.length).map((banner, index) => <CampaignRow key={index} banners={[banner]} label="بنر فروشگاه" />)}
+    </div>}
+  </>;
+}
+
+async function HomeCollections() {
+  const placements = await Promise.all(
+    (['HomeTop', 'HomeMiddle', 'HomeBottom'] as const).map(placement => listCollections(placement).catch(() => [])),
+  );
+  const collections = placements.flat();
+  const defaults = (await listHomeProductRows()).filter(row =>
+    row.products.length && !collections.some(collection => collection.slug === row.slug));
+  return <>
+    {placements[0].map(collection => <DynamicProductCollection key={collection.slug} collection={collection} />)}
+    {defaults.map(row => (
+      <section key={row.slug} className="mx-auto max-w-7xl space-y-3 px-4 py-4" aria-labelledby={'home-' + row.slug}>
+        <h2 id={'home-' + row.slug} className="text-lg font-black md:text-2xl">{row.title}</h2>
+        <ScrollRow key={createHash('sha256').update(JSON.stringify(row.products)).digest('base64url')}>
+          {row.products.map(product => <div key={product.id} className="w-[46%] shrink-0 sm:w-[29%] lg:w-[20.3%]">
+            <ProductCard p={product} />
+          </div>)}
+        </ScrollRow>
+      </section>
+    ))}
+    {[...placements[1], ...placements[2]].map(collection => <DynamicProductCollection key={collection.slug} collection={collection} />)}
+  </>;
+}
+
 export default async function HomeClassic() {
   if (process.env.GITHUB_PAGES !== '1') await connection();
-  const { slides, styleBanners, secondRow, thirdRow, belowNewest } = await getHomeBanners();
+  const { slides, secondRow, thirdRow, belowNewest } = await getHomeBanners();
   const preview = process.env.GITHUB_PAGES === '1';
   const products = preview ? PRODUCTS : [];
   const fresh = products.slice(0, 7);
@@ -60,36 +126,15 @@ export default async function HomeClassic() {
 
   return (
     <>
-      <section className="mx-auto max-w-7xl px-4 py-6">
-        <HeroSlider images={slides.length ? slides : [IMG.slide1, IMG.slide2, IMG.slide3, IMG.slide4]} />
+      <section className="w-full pb-2">
+        <HeroSlider compact className="!rounded-none" images={slides.length ? slides : [IMG.slide1, IMG.slide2, IMG.slide3, IMG.slide4]} />
       </section>
 
-      {!preview && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="HomeTop" /></Suspense>}
-      {/* ============ چهار بنر استایل ============ */}
-      <section className="mx-auto max-w-7xl px-4 py-2">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { img: IMG.tileEconomy, t: 'استایل اکونومی' },
-            { img: IMG.tilePlus, t: 'پلاس سایز' },
-            { img: IMG.tileSport, t: 'استایل ورزشی' },
-            { img: IMG.tileTrend, t: 'استایل ترند' },
-          ].map((tile, index) => {
-            const banner = styleBanners[index] ?? { desktop: tile.img, href: '/category' };
-            return (
-              <CampaignBanner key={tile.t} banner={banner} alt={styleBanners[index] ? 'بنر فروشگاه' : tile.t}
-                className="group block overflow-hidden rounded-[20px]"
-                imageClassName="h-28 w-full object-cover transition-transform duration-700 group-hover:scale-105 md:h-[100px]" />
-            );
-          })}
-        </div>
+      {!preview && <Suspense fallback={<CollectionLoading />}>
+        <HomeCategoryRows banners={[...secondRow, ...thirdRow]} />
+      </Suspense>}
 
-        <div className="mt-6 space-y-4">
-          <CampaignRow banners={secondRow.length ? secondRow.slice(0, 2) : [{ desktop: IMG.todayOffers, href: '/products' }]} label="تخفیف‌های امروز" />
-          <CampaignRow banners={thirdRow.slice(0, 2)} label="بنرهای پیشنهادی فروشگاه" />
-        </div>
-      </section>
-
-      {!preview && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="HomeMiddle" /></Suspense>}
+      {!preview && <Suspense fallback={<CollectionLoading />}><HomeCollections /></Suspense>}
       {preview && <section className="mx-auto max-w-7xl px-4 py-8">
         <div className="mb-6 rounded-[2rem] bg-gradient-to-b from-[#fdf1f1] to-[#fae6e5] px-5 py-8 md:px-10 md:py-10">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -213,7 +258,6 @@ export default async function HomeClassic() {
       </section>
 
       </>}
-      {!preview && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="HomeBottom" /></Suspense>}
       {/* ============ روند خرید ============ */}
       <section className="mx-auto max-w-7xl px-4 py-14">
         <div className="mb-10 text-center">
@@ -245,7 +289,7 @@ export default async function HomeClassic() {
             {
               n: '۴',
               t: 'تحویل درب منزل + ضمانت',
-              d: 'بسته رو درب خونه تحویل بگیر و با خیال راحت بپوش؛ تا ۷ روز اگه راضی نبودی، بدون قید و شرط مرجوع کن!',
+              d: 'بسته رو درب خونه تحویل بگیر و با خیال راحت بپوش؛ برای مرجوعی تا ۷ روز پس از دریافت، شرایط بازگشت کالا رو بررسی کن.',
             },
           ].map((s) => (
             <div key={s.n} className="relative rounded-2xl border border-gray-100 bg-white p-6 text-center">
@@ -259,8 +303,8 @@ export default async function HomeClassic() {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/dashboard" className="rounded-xl border border-[#e06d69] px-5 py-3 text-xs font-bold text-[#e06d69] transition-colors hover:bg-[#e06d69]/5">
-            پیگیری کد رهستی سفارش
+          <Link href="/dashboard/orders" className="rounded-xl border border-[#e06d69] px-5 py-3 text-xs font-bold text-[#e06d69] transition-colors hover:bg-[#e06d69]/5">
+            پیگیری سفارش
           </Link>
           <Link href="/products" className="flex items-center gap-2 rounded-xl bg-[#e06d69] px-5 py-3 text-xs font-bold text-white shadow-lg shadow-[#e06d69]/25 transition-colors hover:bg-[#d45853]">
             <Bag className="h-4 w-4" />

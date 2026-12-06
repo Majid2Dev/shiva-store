@@ -7,5 +7,8 @@ export type StoreCategory = {
 };
 
 export function categoryHref(slug?: string) {
-  return slug ? '/category/?' + new URLSearchParams({ slug }) : '/category/';
+  if (!slug) return '/category/';
+  return process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1'
+    ? '/category/?' + new URLSearchParams({ slug })
+    : '/category/' + encodeURIComponent(slug) + '/';
 }

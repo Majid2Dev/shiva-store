@@ -53,21 +53,20 @@ async function readBanners(path: string, init?: RequestInit): Promise<HomeBanner
 
 export async function getHomeBanners() {
   if (process.env.GITHUB_PAGES === '1') {
-    return { slides: [], styleBanners: [], secondRow: [], thirdRow: [], belowNewest: [] };
+    return { slides: [], secondRow: [], thirdRow: [], belowNewest: [] };
   }
 
-  const getCampaign = (bannerLocation: 0 | 2 | 5 | 6) => readBanners('/v1/Banner/GetActiveBannerLocation', {
+  const getCampaign = (bannerLocation: 0 | 5 | 6) => readBanners('/v1/Banner/GetActiveBannerLocation', {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify({ bannerLocation }),
   });
 
-  const [slides, styleBanners, secondRow, thirdRow, belowNewest] = await Promise.all([
+  const [slides, secondRow, thirdRow, belowNewest] = await Promise.all([
     readBanners('/v1/Slider/GetActiveSlider', { headers: { Accept: 'application/json' } }),
-    getCampaign(2),
     getCampaign(0),
     getCampaign(5),
     getCampaign(6),
   ]);
-  return { slides, styleBanners, secondRow, thirdRow, belowNewest };
+  return { slides, secondRow, thirdRow, belowNewest };
 }

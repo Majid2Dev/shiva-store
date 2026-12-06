@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Product } from '@/lib/catalog/preview';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
+import { commerce } from '@/lib/commerce-client';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Countdown, QtyStepper, Stars } from '@/components/ui';
 import { categoryHref } from '@/lib/categories';
@@ -13,7 +14,6 @@ import { ProductCard } from '@/components/storefront/cards';
 import {
   Alert,
   Bag,
-  Bolt,
   Check,
   ChevronLeft,
   Heart,
@@ -24,7 +24,6 @@ import {
   Shield,
   Star,
   Truck,
-  Zoom,
 } from '@/components/Icons';
 
 function DealClock({ end }: { end: number }) {
@@ -53,13 +52,26 @@ function DealClock({ end }: { end: number }) {
   </div>;
 }
 
-type Catalog = { variants: DetailVariant[]; categorySlug?: string; specifications: { label: string; value: string }[] };
+type Catalog = { variants: DetailVariant[]; categorySlug?: string; productReference?: string; datasheetUrl?: string; specifications: { label: string; value: string }[] };
 
 export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; catalog?: Catalog; initialVariantId?: string }) {
   const { add, wishlist, toggleWish, notify } = useShop();
   const gallery = p.gallery ?? [p.img, PRODUCTS[0].img, PRODUCTS[3].img, PRODUCTS[6].img, PRODUCTS[8].img];
   const [img, setImg] = useState(0);
   const zoomDialog = useRef<HTMLDialogElement>(null);
+  const purchaseButton = useRef<HTMLButtonElement>(null);
+  const [showDesktopPurchaseBar, setShowDesktopPurchaseBar] = useState(false);
+
+  useEffect(() => {
+    const button = purchaseButton.current;
+    if (!button) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setShowDesktopPurchaseBar(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+    });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, []);
+
   const [color, setColor] = useState(0);
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -91,10 +103,22 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
   const displayOld = catalog ? current.live?.originalIrr && formatRetailToman(current.live.originalIrr) : faNum(oldPrice(p.price, p.discount));
   const liked = wishlist.includes(p.id);
 
-  const addToCart = () => {
+  const [adding, setAdding] = useState(false);
+  const addToCart = async () => {
     if (catalog) {
       if (nextAxis) setWarn(true);
-      else if (selected?.product.live?.available) notify('افزودن به سبد برای این کاتالوگ هنوز فعال نیست');
+      else if (selected?.product.live?.available && !adding) {
+        setAdding(true);
+        try {
+          await commerce('', { action: 'add', productId: String(p.id), variantId: selected.id, quantity: qty });
+          notify('به سبد اضافه شد');
+        } catch (error) {
+          if (error instanceof Error && error.message === '401') window.location.assign((process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/authentication/');
+          else notify('افزودن به سبد ممکن نشد. قیمت و موجودی را بررسی کنید.');
+        } finally {
+          setAdding(false);
+        }
+      }
       return;
     }
     if (!size) {
@@ -118,8 +142,8 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
 
   return (
     <>
-      <div className="mx-auto max-w-7xl px-4 pb-8 md:pt-12">
-        <nav className="mb-6 flex items-center gap-1.5 text-[10px] text-gray-400">
+      <div className="mx-auto max-w-7xl px-4 pb-8 md:pt-3">
+        <nav className="mb-3 flex items-center gap-1.5 text-[10px] text-gray-400">
           <Link href="/" className="hover:text-[#e06d69]">خانه</Link>
           <ChevronLeft className="h-3 w-3" />
           {catalog ? <Link href={categoryHref(catalog.categorySlug)} className="hover:text-[#e06d69]">{p.cat}</Link> : <>
@@ -136,7 +160,9 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
           <div className="order-1">
             <div className="flex gap-3">
               <div className="relative order-2 min-w-0 flex-1 self-start overflow-hidden rounded-2xl bg-white">
-                <img src={gallery[img]} alt={p.name} className="aspect-[4/5] w-full object-cover" />
+                <button type="button" onClick={() => zoomDialog.current?.showModal()} className="block w-full cursor-zoom-in" aria-label="بزرگ‌نمایی تصویر محصول">
+                  <img src={gallery[img]} alt={p.name} className="aspect-[4/5] w-full object-cover" />
+                </button>
                 <div className="absolute left-4 top-4 flex flex-col gap-2">
                   <button
                     onClick={() => toggleWish(p.id)}
@@ -164,9 +190,6 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
                   )}
                 </div>
 
-                <button type="button" onClick={() => zoomDialog.current?.showModal()} className="absolute bottom-4 left-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-gray-500 shadow-sm" aria-label="بزرگ‌نمایی">
-                  <Zoom className="h-4 w-4" />
-                </button>
               </div>
 
               <div className="order-1 flex w-16 shrink-0 flex-col gap-3 lg:w-20">
@@ -192,6 +215,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
                 <h1 className="text-xl font-black leading-8 text-gray-800 md:text-2xl">{p.name}</h1>
                 <p className="mt-2 flex items-center gap-2 text-[11px] text-gray-500">
                   {p.brand && <>برند: <span className="font-bold text-[#e06d69]">{p.brand}</span></>}
+                  {catalog?.productReference && <>شناسهٔ محصول: <bdi className="font-bold text-gray-700">{catalog.productReference}</bdi> <span className="text-gray-300">|</span></>}
                   {p.brand && current.code && <span className="text-gray-300">|</span>}
                   {current.code && <>کد کالا: <span className="font-bold text-gray-700" dir="ltr">{current.code}</span></>}
                 </p>
@@ -240,7 +264,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
                       <p className="mb-3 flex items-center justify-between text-[13px] font-bold text-gray-800">
                         <span>{axis.label}: {axis.color && selectedOption && <span className="font-medium">{selectedOption.optionLabel}</span>}</span>
                         {axis.color ? <span className="text-[10px] font-normal text-gray-400">{toFa(choices.filter(choice => choice.enabled).length)} رنگ موجود</span>
-                          : /size|سایز/i.test(axis.label) && <Link href="/policies" className="text-[10px] text-[#e06d69]">راهنمای سایز ↗</Link>}
+                          : /size|سایز/i.test(axis.label) && catalog.datasheetUrl && <a href={catalog.datasheetUrl} className="text-[10px] text-[#e06d69]">راهنمای سایز (PDF)</a>}
                       </p>
                       <div className="flex flex-wrap gap-2.5">
                         {choices.map(({ id, option, enabled }) => (
@@ -331,24 +355,19 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
 
             </>}
 
+            {catalog?.datasheetUrl && !pickedSize && <a href={catalog.datasheetUrl} className="mt-3 inline-block text-xs text-[#a33e3c]">دیتاشیت محصول (PDF)</a>}
+
             {/* خرید */}
             <div className="mt-6 flex flex-wrap items-center gap-2">
               <QtyStepper value={qty} onChange={setQty} max={maxQty} />
               <button
+                ref={purchaseButton}
                 onClick={addToCart}
-                disabled={Boolean(catalog && !available)}
+                disabled={adding || Boolean(catalog && !available)}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#e06d69] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-[#e06d69]/25 transition-colors hover:bg-[#d45853]"
               >
                 <Bag className="h-4 w-4" />
                 افزودن به سبد خرید
-              </button>
-              <button
-                onClick={addToCart}
-                disabled={Boolean(catalog && !available)}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#111827] px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-[#16203a]"
-              >
-                <Bolt className="h-4 w-4" />
-                خرید فوری
               </button>
             </div>
 
@@ -356,7 +375,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
             <div className="mt-6 grid grid-cols-4 gap-3">
               {[
                 { i: Truck, t: 'ارسال سریع', d: '۲ تا ۵ روز کاری' },
-                { i: Refresh, t: 'ضمانت بازگشت', d: '۷ روز بدون قید و شرط' },
+                { i: Refresh, t: 'ضمانت بازگشت', d: 'طبق شرایط مرجوعی' },
                 { i: Shield, t: 'ضمانت اصالت', d: 'تضمین اصل بودن کالا' },
                 { i: Star, t: 'پرداخت امن', d: 'درگاه معتبر شاپرک' },
               ].map((t) => (
@@ -375,7 +394,9 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
           </div>
         </div>
 
-        <dialog ref={zoomDialog} className="m-auto max-h-[92vh] max-w-[92vw] overflow-hidden rounded-2xl bg-white p-3 backdrop:bg-black/70">
+        <dialog ref={zoomDialog} aria-label="تصویر بزرگ‌شدهٔ محصول" onClick={event => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }} className="m-auto max-h-[92vh] max-w-[92vw] overflow-hidden rounded-2xl bg-white p-3 backdrop:bg-black/70">
           <form method="dialog" className="mb-2"><button className="rounded-lg bg-gray-100 px-3 py-1 text-xs">بستن</button></form>
           <img src={gallery[img]} alt={p.name} loading="lazy" className="max-h-[78vh] max-w-full object-contain" />
         </dialog>
@@ -536,10 +557,10 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
       </div>
 
       {/* نوار چسبان پایین */}
-      <div className="fixed inset-x-3 bottom-3 z-30 mx-auto max-w-[720px] overflow-hidden rounded-2xl border border-gray-100 bg-white/95 shadow-xl backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+      <div className={`fixed inset-x-3 bottom-4 z-30 mx-auto max-w-[560px] overflow-hidden rounded-2xl border border-gray-100 bg-white/95 shadow-xl backdrop-blur ${showDesktopPurchaseBar ? '' : 'lg:hidden'}`}>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2">
           <div className="flex items-center gap-3">
-            <img src={p.img} alt="" className="h-11 w-10 rounded-lg object-cover" />
+            <img src={p.img} alt="" className="h-9 w-8 rounded-lg object-cover" />
             <div>
               <p className="line-clamp-1 text-[11px] font-bold text-gray-800">{p.name}</p>
               <p className="text-[9px] text-gray-400">

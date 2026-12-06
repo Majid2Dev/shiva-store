@@ -107,7 +107,7 @@ export default function Header() {
         {/* ردیف اول */}
         <div className="flex items-center gap-2 px-3 pb-3 pt-3 sm:gap-3 sm:px-4 sm:pt-4 md:gap-8 md:px-8 md:pb-4 md:pt-6">
           <Link href="/" className="shrink-0 select-none">
-            <Image src={LOGOS.header} alt={STORE_NAME} width={110} height={50} priority className="h-8 w-auto object-contain sm:h-9" />
+            <Image src={LOGOS.header} alt={STORE_NAME} width={132} height={60} preload className="h-10 w-auto object-contain sm:h-12" />
           </Link>
 
           {/* جستجو دسکتاپ */}
@@ -213,7 +213,8 @@ export default function Header() {
             <div className="relative hidden md:block">
               <button
                 onClick={() => {
-                  setCartOpen((v) => !v);
+                  if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1') setCartOpen((v) => !v);
+                  else window.location.assign((process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/cart/');
                   setSearchOpen(false);
                 }}
                 className="relative flex shrink-0 flex-col items-center gap-1 text-[#e06d69] transition-colors"
