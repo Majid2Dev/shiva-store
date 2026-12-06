@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { applyFacetQuery, type CatalogFacet } from '@/lib/catalog/facets';
 import type { StoreCategory } from '@/lib/categories';
 import type { Product } from '@/lib/catalog/preview';
 import { PRODUCTS } from '@/lib/catalog/preview';
@@ -20,7 +21,7 @@ const CATS = [
 
 const SORTS = ['جدیدترین', 'ارزان‌ترین', 'گران‌ترین', 'محبوب‌ترین', 'بیشترین تخفیف'];
 
-type LivePage = { products: Product[]; totalItems: number; totalPages: number };
+type LivePage = { products: Product[]; totalItems: number; totalPages: number; facets?: CatalogFacet[] };
 const preview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1';
 
 export function ShopBody({ categories = [], initialCategory = '', embedded = false }: {
@@ -31,6 +32,7 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [sort, setSort] = useState('جدیدترین');
   const [sortOpen, setSortOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [cat, setCat] = useState(preview ? 'همه محصولات' : initialCategory);
   const [query, setQuery] = useState('');
   const [min, setMin] = useState(0);
@@ -38,13 +40,17 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
   const [inStock, setInStock] = useState(false);
   const [onSale, setOnSale] = useState(false);
   const [page, setPage] = useState(1);
+  const [facets, setFacets] = useState<Record<string, string[]>>({});
+  const [facetMessage, setFacetMessage] = useState('');
 
-  const [result, setResult] = useState<{ query: string; data: LivePage | null }>();
+  const [result, setResult] = useState<{ query: string; category: string; data: LivePage | null }>();
   const [retry, setRetry] = useState(0);
   const apiQuery = new URLSearchParams({ page: String(page) });
   if (cat && !preview) {
     apiQuery.set('categoryId', cat);
     apiQuery.set('descendants', 'true');
+    apiQuery.set('facets', 'true');
+    applyFacetQuery(apiQuery, facets);
   }
   if (query.trim()) apiQuery.set('search', query.trim());
   if (min > 0) apiQuery.set('minPrice', String(min * 10));
@@ -63,13 +69,13 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
         const response = await fetch(prefix + '/api/products/?' + request, { signal: controller.signal });
         if (!response.ok) throw new Error('Catalog unavailable');
         const data = await response.json() as LivePage;
-        if (!controller.signal.aborted) setResult({ query: request, data });
+        if (!controller.signal.aborted) setResult({ query: request, category: cat, data });
       } catch {
-        if (!controller.signal.aborted) setResult({ query: request, data: null });
+        if (!controller.signal.aborted) setResult({ query: request, category: cat, data: null });
       }
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [request, retry]);
+  }, [request, retry, cat]);
 
   const list = useMemo(() => {
     if (!preview) return [];
@@ -98,6 +104,20 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
   const shown = preview ? list.slice((current - 1) * perPage, current * perPage) : matching?.data?.products ?? [];
   const categoryChoices = preview ? CATS.map(item => ({ ...item, id: item.n })) :
     [{ n: 'همه محصولات', id: '', c: undefined }, ...categories.map(item => ({ n: item.name, id: item.id, c: undefined }))];
+
+  const availableFacets = result?.category === cat ? result.data?.facets ?? [] : [];
+  function selectFacet(key: string, values: string[]) {
+    const next = { ...facets };
+    if (values.length) next[key] = values;
+    else delete next[key];
+    if (values.length > 20 || Object.keys(next).filter(key => key !== 'brand').length > 8) {
+      setFacetMessage('حداکثر ۸ مشخصه و ۲۰ گزینه برای هر مشخصه قابل انتخاب است.');
+      return;
+    }
+    setFacetMessage('');
+    setFacets(next);
+    setPage(1);
+  }
 
   return (
     <div className={embedded ? undefined : "mx-auto max-w-7xl px-4 pb-8"}>
@@ -134,7 +154,15 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
 
       <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
         {/* سایدبار فیلتر */}
-        <aside className="order-2 space-y-3 lg:order-1">
+        <div className="lg:hidden">
+          <button type="button" aria-expanded={filtersOpen} aria-controls="shop-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold">
+            <span>فیلتر محصولات{Object.keys(facets).length > 0 && ' (' + toFa(Object.keys(facets).length) + ')'}</span>
+            <Filter className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <aside id="shop-filters" className={`space-y-3 lg:block ${filtersOpen ? '' : 'hidden'}`} aria-label="فیلترهای محصول">
           <div className="rounded-2xl border border-gray-100 bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-gray-800">فیلتر و جستجو</h3>
@@ -167,6 +195,8 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
                   <button
                     onClick={() => {
                       setCat(c.id);
+                      setFacets({});
+                      setFacetMessage('');
                       setPage(1);
                     }}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[11px] transition-colors ${
@@ -241,10 +271,55 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
             <Toggle label="فقط کالاهای موجود" checked={inStock} onChange={value => { setInStock(value); setPage(1); }} />
             {preview && <Toggle label="فقط تخفیف‌دارها" checked={onSale} onChange={setOnSale} />}
           </div>
+          {!preview && cat && (availableFacets.length > 0 || Object.keys(facets).length > 0) && (
+            <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4" aria-label="ویژگی‌های قابل فیلتر">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold">ویژگی‌های محصول</h3>
+                {Object.keys(facets).length > 0 && <button type="button" className="min-h-9 text-xs text-[#a33e3c] underline"
+                  onClick={() => { setFacets({}); setFacetMessage(''); setPage(1); }}>پاک‌کردن ویژگی‌ها</button>}
+              </div>
+              {facetMessage && <p role="status" className="text-xs text-[#a33e3c]">{facetMessage}</p>}
+              {availableFacets.map(facet => (
+                <fieldset key={facet.key} className="border-t border-gray-100 pt-2">
+                  <legend className="px-1 text-sm font-bold">{facet.label}{facet.unit ? ' (' + facet.unit + ')' : ''}</legend>
+                  {facet.kind === 'Decimal' ? (
+                    <form key={(facets[facet.key] ?? []).join(',')} className="flex flex-wrap gap-2" onSubmit={event => {
+                      event.preventDefault();
+                      const form = new FormData(event.currentTarget);
+                      const range = ['min', 'max'].map(key => String(form.get(key) ?? '').trim().replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16)).replace('٫', '.'));
+                      if (range.some(value => value && !/^-?[0-9]{1,13}(\.[0-9]{1,6})?$/.test(value)) ||
+                        (range[0] && range[1] && Number(range[0]) > Number(range[1]))) {
+                        setFacetMessage('بازهٔ عددی را بررسی کنید.');
+                        return;
+                      }
+                      selectFacet(facet.key, range.some(Boolean) ? range : []);
+                    }}>
+                      {(['min', 'max'] as const).map((key, index) => <label key={key} className="flex-1 text-xs">
+                        {index === 0 ? 'از' : 'تا'}
+                        <input name={key} inputMode="decimal" dir="ltr" defaultValue={facets[facet.key]?.[index]}
+                          placeholder={facet[key]} className="mt-1 h-10 w-full rounded-lg border px-2" />
+                      </label>)}
+                      <button className="self-end rounded-lg border px-3 py-2 text-xs">اعمال</button>
+                    </form>
+                  ) : <div className="flex flex-wrap gap-2">
+                    {facet.options.map(option => {
+                      const values = facets[facet.key] ?? [];
+                      const selected = values.includes(option.id);
+                      return <button key={option.id} type="button" aria-pressed={selected} disabled={!selected && option.count === 0}
+                        onClick={() => selectFacet(facet.key, selected ? values.filter(value => value !== option.id) : facet.multiple ? [...values, option.id] : [option.id])}
+                        className={`min-h-10 rounded-full border px-3 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a33e3c] disabled:opacity-40 ${selected ? 'border-[#a33e3c] bg-[#fae6e5] text-[#8b302f]' : 'border-gray-200 text-gray-700 hover:border-[#a33e3c]'}`}>
+                        {selected && <span aria-hidden="true">✓ </span>}{option.label} <span className="opacity-70">({toFa(option.count)})</span>
+                      </button>;
+                    })}
+                  </div>}
+                </fieldset>
+              ))}
+            </section>
+          )}
         </aside>
 
         {/* شبکه محصولات */}
-        <div className="order-1 lg:order-2">
+        <div>
           <div className="mb-4 flex items-center justify-between rounded-2xl border border-gray-100 bg-white px-4 py-3">
             <div className="flex items-center gap-2">
               <button
@@ -314,6 +389,8 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
               <button
                 onClick={() => {
                   setCat(preview ? 'همه محصولات' : initialCategory);
+                  setFacets({});
+                  setFacetMessage('');
                   setPage(1);
                   setQuery('');
                   setMin(0);

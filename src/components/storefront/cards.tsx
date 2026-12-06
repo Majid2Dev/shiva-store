@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useOfferExpiry } from '@/lib/catalog/use-offer-expiry';
 import { type Product } from '@/lib/catalog/preview';
 import { IMG, type Post } from '@/lib/data';
 import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
@@ -11,6 +12,8 @@ import { Bag, ChevronLeft, Heart, HeartFill, Plus, Star } from '@/components/Ico
 export function ProductPrice({ product, size = 'md', showOriginal = true }: {
   product: Product; size?: 'sm' | 'md' | 'lg'; showOriginal?: boolean;
 }) {
+  const expired = useOfferExpiry(product.live?.offerEnd);
+  if (expired) return <span className="text-xs text-gray-600">پیشنهاد پایان یافت</span>;
   if (!product.live) return <Price value={product.price} old={showOriginal ? oldPrice(product.price, product.discount) : undefined} size={size} />;
   const { priceIrr, originalIrr } = product.live;
   const font = size === 'lg' ? 'text-xl' : size === 'sm' ? 'text-xs' : 'text-sm';
@@ -26,6 +29,7 @@ export function ProductPrice({ product, size = 'md', showOriginal = true }: {
 export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: boolean }) {
   const { wishlist, toggleWish } = useShop();
   const liked = wishlist.includes(p.id);
+  const expired = useOfferExpiry(p.live?.offerEnd);
   const href = '/product/' + encodeURIComponent(p.slug) + (p.collectionVariantId ? '/?variantId=' + p.collectionVariantId : '');
   const badges = p.badges ?? (p.badge ? [p.badge] : []);
   const colors = [...new Map(p.colors.map(color => [color.hex.toLowerCase(), color])).values()];
@@ -43,7 +47,7 @@ export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: b
         </button>
         <div className="absolute right-3 top-3 flex flex-col items-start gap-1">
           {badges.map(badge => <Badge key={badge} kind={badge} />)}
-          {p.discount > 0 && !badges.includes('sale') && (
+          {!expired && p.discount > 0 && !badges.includes('sale') && (
             <span className="rounded-full bg-[#c94459] px-2.5 py-1 text-[10px] font-bold text-white">٪{toFa(p.discount)} تخفیف</span>
           )}
         </div>
@@ -66,7 +70,7 @@ export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: b
         </div>
         {showPrice && (
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
-            <ProductPrice product={p} showOriginal={false} />
+            <ProductPrice product={p} />
             <Link href={href} aria-label={'انتخاب محصول ' + p.name}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e06d69] text-white shadow-md shadow-[#e06d69]/30 hover:bg-[#d45853]">
               <Plus className="h-4 w-4" />
@@ -83,6 +87,11 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
   const { add, wishlist, toggleWish } = useShop();
   const liked = wishlist.includes(p.id);
   const out = p.live ? !p.live.available : p.stock === 0;
+  const expired = useOfferExpiry(p.live?.offerEnd);
+  const href = '/product/' + encodeURIComponent(p.slug) + (p.collectionVariantId ? '/?variantId=' + p.collectionVariantId : '');
+  const discountBadge = !expired && p.discount > 0 ? (
+    <span className="rounded-full bg-[#a33e3c] px-2.5 py-1 text-[10px] font-bold text-white">٪{toFa(p.discount)} تخفیف</span>
+  ) : null;
 
   const onAdd = () =>
     add({
@@ -100,8 +109,9 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
   if (view === 'list') {
     return (
       <div className="flex gap-4 overflow-hidden rounded-2xl border border-gray-100 bg-white p-3">
-        <Link href={`/product/${p.slug}`} className="relative block w-32 shrink-0 overflow-hidden rounded-xl">
+        <Link href={href} className="relative block w-32 shrink-0 overflow-hidden rounded-xl">
           <img src={p.img} alt={p.name} className="h-40 w-full object-cover" />
+          {discountBadge && <span className="absolute right-2 top-2 z-10">{discountBadge}</span>}
           {out && <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-bold text-gray-600">ناموجود</span>}
         </Link>
         <div className="flex flex-1 flex-col">
@@ -111,13 +121,13 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
               {(!p.live || p.reviews > 0) && <><span>({toFa(p.reviews)})</span><Stars value={p.rating} className="h-2.5 w-2.5" /></>}
             </div>
           </div>
-          <Link href={`/product/${p.slug}`} className="mt-1 text-sm font-bold text-gray-800 hover:text-[#e06d69]">
+          <Link href={href} className="mt-1 text-sm font-bold text-gray-800 hover:text-[#e06d69]">
             {p.name}
           </Link>
           <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-gray-400">{p.desc}</p>
           <div className="mt-auto flex items-center justify-between pt-2">
             {p.live ? (
-              <Link href={`/product/${p.slug}`} className="rounded-xl bg-[#e06d69] px-4 py-2 text-[11px] font-bold text-white">مشاهده محصول</Link>
+              <Link href={href} className="rounded-xl bg-[#e06d69] px-4 py-2 text-[11px] font-bold text-white">مشاهده محصول</Link>
             ) : <button
               onClick={onAdd}
               disabled={out}
@@ -135,7 +145,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all hover:shadow-lg hover:shadow-gray-200/60">
       <div className="relative overflow-hidden">
-        <Link href={`/product/${p.slug}`}>
+        <Link href={href}>
           <img src={p.img} alt={p.name} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         </Link>
         {!out && p.live && p.stock > 0 && (
@@ -159,9 +169,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
         </button>
         <div className="absolute left-2.5 top-2.5 flex flex-col gap-1.5">
           {p.badge && <Badge kind={p.badge} />}
-          {p.discount > 0 && (
-            <span className="rounded-full bg-[#c94459] px-2.5 py-1 text-[10px] font-bold text-white">٪{toFa(p.discount)} تخفیف</span>
-          )}
+          {discountBadge}
         </div>
       </div>
 
@@ -176,7 +184,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
             {(!p.live || p.reviews > 0) && <><span>({toFa(p.reviews)})</span><Stars value={p.rating} className="h-2.5 w-2.5" /></>}
           </div>
         </div>
-        <Link href={`/product/${p.slug}`} className="line-clamp-1 text-[13px] font-bold text-gray-800 hover:text-[#e06d69]">
+        <Link href={href} className="line-clamp-1 text-[13px] font-bold text-gray-800 hover:text-[#e06d69]">
           {p.name}
         </Link>
         <div className="mt-2 flex items-center justify-between">
@@ -184,7 +192,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
           <ProductPrice product={p} size="sm" />
         </div>
         {p.live ? (
-          <Link href={`/product/${p.slug}`} className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#e06d69] py-2.5 text-[11px] font-bold text-white">مشاهده محصول</Link>
+          <Link href={href} className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#e06d69] py-2.5 text-[11px] font-bold text-white">مشاهده محصول</Link>
         ) : <button
           onClick={onAdd}
           disabled={out}

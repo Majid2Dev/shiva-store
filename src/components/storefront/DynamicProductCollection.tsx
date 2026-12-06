@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { readOfferEnd } from '@/lib/catalog/offer-end';
 import { Countdown } from '@/components/ui';
 import { ProductCard } from './cards';
 import { listCollections, type Collection } from '@/lib/catalog/collections';
@@ -20,7 +21,7 @@ export function DynamicProductCollection({ collection, full = false }: { collect
   const { style, products } = collection;
   const Heading = full ? 'h1' : 'h2';
   const carousel = !full && style.layoutType === 'Carousel';
-  const end = collection.countdownEndsAtUtc ? Date.parse(collection.countdownEndsAtUtc) : undefined;
+  const end = collection.countdownEndsAtUtc ? readOfferEnd(collection.countdownEndsAtUtc) : undefined;
   return (
     <section className="mx-auto max-w-7xl px-4 py-8" aria-labelledby={'collection-' + collection.slug}>
       <div className="mb-6 rounded-[2rem] bg-cover bg-center px-5 py-8 md:px-10 md:py-10" style={{

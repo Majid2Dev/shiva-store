@@ -14,7 +14,7 @@ export function readOfferEnd(value: string) {
     return Number.isFinite(timestamp) ? timestamp : undefined;
   }
 
-  const match = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d+)?) ([+-]\d{2}:\d{2})$/.exec(value);
+  const match = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?) ([+-]\d{2}:\d{2})$/.exec(value);
   if (!match) return;
   const [, year, month, day, time, offset] = match;
   const target = Number(year + month + day);

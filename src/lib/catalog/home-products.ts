@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { callLeeoApi } from '@/api/callLeeoApi';
-import { toProduct, type Row } from './live';
+import { listProducts, toProduct, type Row } from './live';
 
 type HomeCard = Pick<Row, 'productId' | 'name' | 'slug' | 'mainImage' | 'retail'> & { priceIrr?: string };
 type SpecialCard = {
@@ -31,9 +31,10 @@ function cards(items: HomeCard[] | undefined) {
 }
 
 export async function listHomeProductRows() {
-  const [home, specials] = await Promise.all([
+  const [home, specials, latest] = await Promise.all([
     readHomeData<{ latest: HomeCard[]; bestSelling: HomeCard[] }>('/v1/Product/GetProductsHome'),
     readHomeData<SpecialCard[]>('/v1/catalog/special-offers'),
+    listProducts(new URLSearchParams({ sort: 'newest', pageSize: '10' })).catch(() => undefined),
   ]);
   const offers = Array.isArray(specials) ? specials.slice(0, 20).flatMap(row => {
     if (!row || typeof row !== 'object') return [];
@@ -45,11 +46,11 @@ export async function listHomeProductRows() {
         currency: 'IRR', available: true, unitPrice: row.unitPrice ?? null, discount: row.discount,
       } },
     });
-    return product ? [{ ...product, collectionVariantId: variantId }] : [];
+    return product && product.discount > 0 ? [{ ...product, collectionVariantId: variantId }] : [];
   }) : [];
   return [
     { slug: 'special-offers', title: 'شگفت‌انگیزها', products: offers },
     { slug: 'best-sellers', title: 'پرفروش‌ها', products: cards(home?.bestSelling) },
-    { slug: 'newest', title: 'جدیدترین‌ها', products: cards(home?.latest) },
+    { slug: 'newest', title: 'جدیدترین‌ها', products: latest?.products ?? cards(home?.latest) },
   ];
 }

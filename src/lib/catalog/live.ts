@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { callLeeoApi, leeoApiOrigin, LeeoApiError } from '@/api/callLeeoApi';
+import type { CatalogFacet } from './facets';
 import type { Product } from './preview';
 import { readOfferEnd } from './offer-end';
 
@@ -63,7 +64,11 @@ export function toProduct(row: Row): Product | null {
   const priceIrr = offer?.currency === 'IRR' ? amount(offer.unitPrice) : row.retail?.currency === 'IRR' ? amount(row.retail.minPrice) : undefined;
   const discount = offer?.discount;
   const originalIrr = priceIrr && discount && offer?.currency === 'IRR' && discount.percentage > 0 ? amount(discount.originalUnitPrice) : undefined;
-  const discounted = Boolean(originalIrr && priceIrr && BigInt(originalIrr) > BigInt(priceIrr));
+  const offerEnd = discount?.expiresAtUtc ? readOfferEnd(discount.expiresAtUtc) : undefined;
+  const hasDiscount = Boolean(originalIrr && priceIrr && BigInt(originalIrr) > BigInt(priceIrr) &&
+    Number.isInteger(discount?.percentage) && discount!.percentage <= 100);
+  const expired = hasDiscount && offerEnd !== undefined && offerEnd <= Date.now();
+  const discounted = hasDiscount && !expired;
   const available = offer?.available ?? row.retail?.inStock ?? false;
   const colors = row.colors?.filter(color => /^#[0-9a-f]{6}$/i.test(color.hex)) ?? options(variant).flatMap(option => {
     const color = swatch(option);
@@ -72,6 +77,7 @@ export function toProduct(row: Row): Product | null {
   return {
     id, slug: row.slug, name: row.name, brand: row.brandName ?? '',
     code: variant?.sku ?? '', cat: row.categoryName, group: row.categoryName,
+    collectionVariantId: discounted && /^[1-9][0-9]*$/.test(String(variant?.id)) ? String(variant?.id) : undefined,
     price: 0, discount: discounted ? discount!.percentage : 0,
     stock: available ? offer?.lowStockQuantity ?? 0 : 0,
     rating: typeof row.rating === 'number' && row.rating >= 1 && row.rating <= 5 ? row.rating : 0,
@@ -79,15 +85,15 @@ export function toProduct(row: Row): Product | null {
     badges: row.badges?.filter(code => code === 'new' || code === 'best'),
     img: imageUrl(row.mainImage) ?? basePath + '/product-placeholder.svg',
     colors, sizes: [], material: '', season: '', desc: row.shortDescription ?? '',
-    live: { available, priceIrr, originalIrr: discounted ? originalIrr : undefined,
-      offerEnd: discounted && discount?.expiresAtUtc ? readOfferEnd(discount.expiresAtUtc) : undefined },
+    live: { available, priceIrr: expired ? undefined : priceIrr, originalIrr: discounted ? originalIrr : undefined,
+      offerEnd: discounted ? offerEnd : undefined },
   };
 }
 
 export async function listProducts(query: URLSearchParams, includeLegacyColors = false) {
   const payload = await callLeeoApi('/v1/catalog/products?' + query, {
     headers: { Accept: 'application/json' },
-  }) as { items?: Row[]; totalItems?: number; totalPages?: number } | null;
+  }) as { items?: Row[]; totalItems?: number; totalPages?: number; facets?: CatalogFacet[] } | null;
   if (!Array.isArray(payload?.items) || !Number.isSafeInteger(payload.totalItems) || !Number.isSafeInteger(payload.totalPages)) {
     throw new Error('Invalid product catalog response');
   }
@@ -113,12 +119,12 @@ export async function listProducts(query: URLSearchParams, includeLegacyColors =
       return {
         ...product, colors,
         ...(representative && { code: representative.code, live: representative.live,
-          stock: representative.stock, discount: representative.discount }),
+          stock: representative.stock, discount: representative.discount, collectionVariantId: representative.collectionVariantId }),
       };
     }));
     for (const product of batch) if (product) products.push(product);
   }
-  return { products, totalItems: payload.totalItems!, totalPages: payload.totalPages! };
+  return { products, totalItems: payload.totalItems!, totalPages: payload.totalPages!, ...(query.get('facets') === 'true' && { facets: payload.facets ?? [] }) };
 }
 
 export async function readProductBySlug(slug: string) {

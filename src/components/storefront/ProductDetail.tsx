@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useOfferExpiry } from '@/lib/catalog/use-offer-expiry';
 import type { Product } from '@/lib/catalog/preview';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
@@ -93,21 +95,27 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
   const previewOffer = catalog?.variants.find(item => item.product.live?.available && matches(item, selection));
   const offer = (selected ?? previewOffer)?.product;
   const current = catalog ? offer ?? p : p;
+  const router = useRouter();
+  const expired = useOfferExpiry(current.live?.offerEnd);
+  useEffect(() => {
+    if (expired) router.refresh();
+  }, [expired, router]);
+  const discount = expired ? 0 : current.discount;
   const available = catalog?.variants.some(item => item.product.live?.available);
   const maxQty = catalog ? selected?.product.stock || 1 : 4;
   const pickedColor = axes.find(axis => axis.color);
   const pickedSize = axes.find(axis => /size|سایز/i.test(axis.label));
   const colorLabel = pickedColor ? pickedColor.options.get(selection[pickedColor.id])?.optionLabel : undefined;
   const sizeLabel = pickedSize ? pickedSize.options.get(selection[pickedSize.id])?.optionLabel : undefined;
-  const displayPrice = catalog ? current.live?.priceIrr === undefined ? null : formatRetailToman(current.live.priceIrr) : faNum(p.price);
-  const displayOld = catalog ? current.live?.originalIrr && formatRetailToman(current.live.originalIrr) : faNum(oldPrice(p.price, p.discount));
+  const displayPrice = catalog ? expired || current.live?.priceIrr === undefined ? null : formatRetailToman(current.live.priceIrr) : faNum(p.price);
+  const displayOld = catalog ? !expired && current.live?.originalIrr && formatRetailToman(current.live.originalIrr) : faNum(oldPrice(p.price, p.discount));
   const liked = wishlist.includes(p.id);
 
   const [adding, setAdding] = useState(false);
   const addToCart = async () => {
     if (catalog) {
       if (nextAxis) setWarn(true);
-      else if (selected?.product.live?.available && !adding) {
+      else if (selected?.product.live?.available && !adding && !expired) {
         setAdding(true);
         try {
           await commerce('', { action: 'add', productId: String(p.id), variantId: selected.id, quantity: qty });
@@ -185,8 +193,8 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
 
                 <div className="absolute right-4 top-4 flex flex-col gap-2">
                   {p.badge === 'new' && <span className="rounded-full bg-[#e06d69] px-3 py-1.5 text-[10px] font-bold text-white">جدید</span>}
-                  {current.discount > 0 && (
-                    <span className="rounded-full bg-[#c94459] px-3 py-1.5 text-[10px] font-bold text-white">٪{toFa(current.discount)} تخفیف</span>
+                  {discount > 0 && (
+                    <span className="rounded-full bg-[#c94459] px-3 py-1.5 text-[10px] font-bold text-white">٪{toFa(discount)} تخفیف</span>
                   )}
                 </div>
 
@@ -231,10 +239,10 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
             <div className="mt-4 rounded-2xl border border-[#f5d6d6] bg-gradient-to-l from-[#f7eeee] to-transparent p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 md:flex-nowrap">
                 <div>
-                  {current.discount > 0 && (
+                  {discount > 0 && (
                     <p className="flex items-center gap-2 text-[11px] text-gray-400">
                       <span className="line-through">{displayOld}</span>
-                      <span className="rounded bg-[#e06d69] px-1.5 py-0.5 text-[9px] font-bold text-white">٪{toFa(current.discount)}</span>
+                      <span className="rounded bg-[#e06d69] px-1.5 py-0.5 text-[9px] font-bold text-white">٪{toFa(discount)}</span>
                     </p>
                   )}
                   <p className="mt-1 text-2xl font-black text-[#e06d69] md:text-[32px]">
@@ -242,7 +250,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
                   </p>
                 </div>
 
-                {current.live?.offerEnd && <DealClock end={current.live.offerEnd} />}
+                {!expired && current.live?.offerEnd && <DealClock end={current.live.offerEnd} />}
                 {!catalog && <div className="flex items-center gap-2">
                   <span className="text-[10px] text-gray-500">پایان تخفیف:</span>
                   <Countdown size="sm" hours={4} minutes={22} seconds={13} />
@@ -363,7 +371,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
               <button
                 ref={purchaseButton}
                 onClick={addToCart}
-                disabled={adding || Boolean(catalog && !available)}
+                disabled={adding || expired || Boolean(catalog && !available)}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#e06d69] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-[#e06d69]/25 transition-colors hover:bg-[#d45853]"
               >
                 <Bag className="h-4 w-4" />
@@ -572,7 +580,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
             <span className="hidden text-[13px] font-extrabold text-[#e06d69] sm:block">{displayPrice && displayPrice + ' تومان'}</span>
             <button
               onClick={addToCart}
-                disabled={Boolean(catalog && !available)}
+                disabled={adding || expired || Boolean(catalog && !available)}
               className="flex items-center gap-1.5 rounded-xl bg-[#e06d69] px-4 py-2.5 text-[11px] font-bold text-white"
             >
               <Bag className="h-3.5 w-3.5" />
