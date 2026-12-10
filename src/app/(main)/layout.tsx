@@ -1,4 +1,5 @@
 import Header from '@/components/layout/Header';
+import MobileNavigation from '@/components/layout/MobileNavigation';
 import Footer from '@/components/layout/Footer';
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
@@ -6,7 +7,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     <>
       <Header />
       <main className="pt-[92px] md:pt-[178px]">{children}</main>
-      <Footer />
+      <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"><Footer /></div>
+      <MobileNavigation />
     </>
   );
 }

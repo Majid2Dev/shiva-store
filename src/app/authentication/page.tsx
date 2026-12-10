@@ -4,7 +4,9 @@ import { LOGOS } from '@/lib/brand';
 import { OtpForm } from '@/components/account/OtpForm';
 import { Check, ChevronLeft, Home, Lock, Phone, Shield } from '@/components/Icons';
 
-export default function AuthPage() {
+export default async function AuthPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = process.env.GITHUB_PAGES === '1' ? undefined : (await searchParams).next;
+  const returnTo = typeof next === 'string' && /^\/(?:cart\/?|checkout\/?|product\/[a-zA-Z0-9%_-]+\/(?:\?variantId=[1-9][0-9]*)?)$/.test(next) ? next : undefined;
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       {/* پنل مرجانی — سمت راست */}
@@ -89,7 +91,7 @@ export default function AuthPage() {
           </p>
 
           <div className="mt-4 rounded-3xl bg-white p-6 shadow-sm">
-            <OtpForm />
+            <OtpForm returnTo={returnTo} />
           </div>
 
           <ul className="mt-4 space-y-2">

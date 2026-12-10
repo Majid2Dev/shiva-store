@@ -3,6 +3,8 @@ import { categoryHref } from '@/lib/categories';
 import Preview from './Preview';
 import { CategoryContent } from './CategoryContent';
 
+export const metadata = { title: 'دسته‌بندی محصولات', alternates: { canonical: '/category/' } };
+
 export default async function CategoryPage({ searchParams }: {
   searchParams: Promise<{ slug?: string | string[] }>;
 }) {

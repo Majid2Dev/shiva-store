@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { ProductCard } from '@/components/storefront/cards';
+import type { Collection } from '@/lib/catalog/collections';
 import { commerce } from '@/lib/commerce-client';
 import { formatRetailToman } from '@/lib/format';
 
@@ -55,12 +57,13 @@ export function CustomerAddresses({ initial }: { initial: Address[] }) {
   </section>;
 }
 
-export function LiveCheckout({ checkout = false }: { checkout?: boolean }) {
+export function LiveCheckout({ checkout = false, recommendations = [] }: { checkout?: boolean; recommendations?: Collection[] }) {
   const [basket, setBasket] = useState<Basket>();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [address, setAddress] = useState('');
   const [method, setMethod] = useState(1);
   const [error, setError] = useState('');
+  const [added, setAdded] = useState('');
   const [locked, setLocked] = useState(false);
   const lock = useRef(false);
   const [receipt, setReceipt] = useState<Receipt>();
@@ -88,11 +91,12 @@ export function LiveCheckout({ checkout = false }: { checkout?: boolean }) {
     lock.current = true;
     setLocked(true);
     setError('');
+    setAdded('');
     try { await operation(); } catch (reason) { setQuote(undefined); fail(reason); }
     finally { lock.current = false; setLocked(false); }
   }
 
-  if (login) return <Link href="/authentication" className="underline">برای خرید وارد حساب کاربری شوید.</Link>;
+  if (login) return <Link href={'/authentication/?' + new URLSearchParams({ next: checkout ? '/checkout/' : '/cart/' })} className="underline">برای خرید وارد حساب کاربری شوید.</Link>;
   if (receipt) {
     const reference = receipt.orderReference ?? 'LOS/' + receipt.orderId.padStart(7, '0');
     return <p role="status">سفارش ثبت شد. <Link className="underline" href={'/dashboard/orders/?' + new URLSearchParams({ reference })}><bdi>{reference}</bdi></Link> {receipt.paymentState === 'Paid' ? 'پرداخت‌شده' : 'وضعیت پرداخت در سفارش قابل مشاهده است.'}</p>;
@@ -146,5 +150,22 @@ export function LiveCheckout({ checkout = false }: { checkout?: boolean }) {
       <p>جمع سبد {price(basket.totalAmount)}</p>
       <Link href="/checkout" className="underline">ادامهٔ خرید</Link>
     </>)}
+    {!checkout && basket && recommendations.map(collection => {
+      const products = collection.products.filter(product => product.live?.available);
+      if (!products.length) return null;
+      return <section key={collection.slug} className="border-t border-gray-100 pt-4" aria-label={collection.title}>
+        <h2 className="mb-3 text-lg font-bold">{collection.title}</h2>
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {products.map(product => <div key={product.id} className="flex w-44 shrink-0 flex-col gap-2 sm:w-52">
+            <ProductCard p={product} />
+            {product.simpleCartVariantId ? <button type="button" disabled={locked} className="rounded-lg border border-[#a33e3c] px-3 py-2 text-sm font-bold text-[#a33e3c] disabled:opacity-50" onClick={() => run(async () => {
+              setBasket(await commerce('', { action: 'add', productId: String(product.id), variantId: product.simpleCartVariantId, quantity: 1 }));
+              setAdded(product.name);
+            })}>افزودن به سبد</button> : <Link className="px-3 py-2 text-center text-sm text-[#a33e3c] underline" href={'/product/' + encodeURIComponent(product.slug) + '/' + (product.collectionVariantId ? '?' + new URLSearchParams({ variantId: product.collectionVariantId }) : '')}>انتخاب تنوع</Link>}
+          </div>)}
+        </div>
+      </section>;
+    })}
+    {added && <p role="status" className="text-sm text-green-700">{added} به سبد اضافه شد.</p>}
   </section>;
 }

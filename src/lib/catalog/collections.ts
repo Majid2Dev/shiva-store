@@ -4,7 +4,7 @@ import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
 import { imageUrl, toProduct, type Row } from './live';
 import type { Product } from './preview';
 
-type Placement = 'HomeTop' | 'HomeMiddle' | 'HomeBottom' | 'CategoryPage' | 'Checkout';
+type Placement = 'HomeTop' | 'HomeMiddle' | 'HomeBottom' | 'CategoryPage' | 'Checkout' | 'Cart';
 type Style = {
   backgroundColor: string;
   backgroundImageUrl?: string | null;
@@ -43,7 +43,8 @@ function readCollection(value: unknown): Collection {
       const product = toProduct(card);
       if (!product) return [];
       const variantId = String(card.representativeVariant?.id ?? '');
-      return [{ ...product, collectionVariantId: /^[1-9]\d*$/.test(variantId) ? variantId : undefined }];
+      const simpleCartVariant = card.representativeVariant?.options?.length === 0 && product.live?.available && /^[1-9]\d*$/.test(variantId);
+      return [{ ...product, ...(simpleCartVariant && { simpleCartVariantId: variantId }), collectionVariantId: /^[1-9]\d*$/.test(variantId) ? variantId : undefined }];
     }),
   };
 }

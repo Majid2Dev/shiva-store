@@ -39,7 +39,7 @@ export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: b
     <article className="group flex h-full flex-col overflow-hidden rounded-[24px] bg-white">
       <div className="relative">
         <Link href={href} className="block overflow-hidden">
-          <img src={p.img} alt={p.name} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          <img src={p.img} alt={p.name} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         </Link>
         <button type="button" onClick={() => toggleWish(p.id)} aria-label="علاقه‌مندی" aria-pressed={liked}
           className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-gray-600 shadow-sm aria-pressed:text-coral">

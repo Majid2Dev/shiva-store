@@ -3,16 +3,16 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { CollectionLoading, CollectionsAt } from '@/components/storefront/DynamicProductCollection';
 import { ShopBody } from '@/components/storefront/ShopBody';
-import { ChevronLeft } from '@/components/Icons';
+import { ChevronLeft, Grid } from '@/components/Icons';
 import { IMG } from '@/lib/data';
 import { categoryHref } from '@/lib/categories';
-import { getCategories } from '@/lib/categories-server';
+import { getCategories, getCategoryPictures } from '@/lib/categories-server';
 
 
 const images = [IMG.shirt, IMG.knit, IMG.mom, IMG.set];
 
 export async function CategoryContent({ slug }: { slug?: string }) {
-  const categories = await getCategories().catch(() => null);
+  const [categories, pictures] = await Promise.all([getCategories().catch(() => null), getCategoryPictures()]);
   const selected = typeof slug === 'string' ? categories?.find(category => category.slug === slug) : undefined;
   if (categories && slug !== undefined && !selected) notFound();
 
@@ -22,7 +22,7 @@ export async function CategoryContent({ slug }: { slug?: string }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-10">
-      <nav aria-label="مسیر دسته‌بندی" className="mb-4 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-400">
+      <nav aria-label="مسیر دسته‌بندی" className="mb-4 hidden flex-wrap items-center gap-1.5 text-[10px] text-gray-400 md:flex">
         <Link href="/" className="hover:text-[#e06d69]">خانه</Link>
         <ChevronLeft className="h-3 w-3" />
         <Link href="/products" className="hover:text-[#e06d69]">فروشگاه</Link>
@@ -38,9 +38,9 @@ export async function CategoryContent({ slug }: { slug?: string }) {
         <span aria-current="page" className="text-gray-600">{title}</span>
       </nav>
 
-      <div className="mb-5 overflow-hidden rounded-[28px] bg-gradient-to-l from-[#fdf1f1] to-[#fae6e5] p-6 md:p-8">
+      <div className="mb-4 md:mb-5 md:overflow-hidden md:rounded-[28px] md:bg-gradient-to-l md:from-[#fdf1f1] md:to-[#fae6e5] md:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <h1 className="text-2xl font-black text-gray-800 md:text-3xl">{title}</h1>
+          <h1 className="text-lg font-black text-gray-800 md:text-3xl">{title}</h1>
           <div className="relative hidden h-32 w-40 shrink-0 md:block">
             <img src={IMG.set} alt="" className="absolute left-8 top-0 h-28 w-24 rounded-2xl object-cover shadow-lg" />
             <img src={IMG.shirt} alt="" className="absolute right-0 top-4 h-24 w-20 rounded-2xl object-cover shadow-lg" />
@@ -50,12 +50,19 @@ export async function CategoryContent({ slug }: { slug?: string }) {
 
       {selected && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="CategoryPage" targetId={selected.id} /></Suspense>}
       {children?.length ? (
-        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="mb-5 grid gap-2.5 md:grid-cols-4 md:gap-3">
           {children.map((category, index) => (
-            <Link key={category.id} href={categoryHref(category.slug)} className="group relative overflow-hidden rounded-2xl">
-              <img src={images[index % images.length]} alt="" className="h-24 w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-              <span className="absolute inset-x-3 bottom-2.5 text-[11px] font-bold text-white">{category.name}</span>
+            <Link key={category.id} href={categoryHref(category.slug)}
+              className="group relative flex min-h-16 items-center gap-3 overflow-hidden rounded-2xl border border-gray-200 bg-white px-3 py-2 hover:border-[#d98783] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a33e3c] md:block md:border-0 md:p-0">
+              <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#fbefef] text-[#a33e3c] md:hidden">
+                {pictures.has(category.slug)
+                  ? <img src={pictures.get(category.slug)} alt="" loading="lazy" className="size-full object-cover" />
+                  : <Grid aria-hidden="true" className="size-5" />}
+              </span>
+              <img src={images[index % images.length]} alt="" loading="lazy" className="hidden h-24 w-full object-cover transition-transform duration-700 group-hover:scale-110 md:block" />
+              <div className="absolute inset-0 hidden bg-gradient-to-t from-black/70 to-transparent md:block" />
+              <span className="min-w-0 flex-1 text-sm font-bold text-gray-800 md:absolute md:inset-x-3 md:bottom-2.5 md:text-[11px] md:text-white">{category.name}</span>
+              <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-[#a33e3c] md:hidden" />
             </Link>
           ))}
         </div>

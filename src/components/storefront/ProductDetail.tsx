@@ -121,7 +121,10 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
           await commerce('', { action: 'add', productId: String(p.id), variantId: selected.id, quantity: qty });
           notify('به سبد اضافه شد');
         } catch (error) {
-          if (error instanceof Error && error.message === '401') window.location.assign((process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/authentication/');
+          if (error instanceof Error && error.message === '401') {
+            const next = '/product/' + encodeURIComponent(p.slug) + '/?' + new URLSearchParams({ variantId: selected.id });
+            router.push('/authentication/?' + new URLSearchParams({ next }));
+          }
           else notify('افزودن به سبد ممکن نشد. قیمت و موجودی را بررسی کنید.');
         } finally {
           setAdding(false);
@@ -565,7 +568,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
       </div>
 
       {/* نوار چسبان پایین */}
-      <div className={`fixed inset-x-3 bottom-4 z-30 mx-auto max-w-[560px] overflow-hidden rounded-2xl border border-gray-100 bg-white/95 shadow-xl backdrop-blur ${showDesktopPurchaseBar ? '' : 'lg:hidden'}`}>
+      <div className={`fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 md:bottom-4 mx-auto max-w-[560px] overflow-hidden rounded-2xl border border-gray-100 bg-white/95 shadow-xl backdrop-blur ${showDesktopPurchaseBar ? '' : 'lg:hidden'}`}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2">
           <div className="flex items-center gap-3">
             <img src={p.img} alt="" className="h-9 w-8 rounded-lg object-cover" />

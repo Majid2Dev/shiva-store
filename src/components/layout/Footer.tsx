@@ -6,41 +6,17 @@ import Image from 'next/image';
 import { LOGOS } from '@/lib/brand';
 import {
   Aparat,
-  Apple,
   CheckCircle,
   ChevronLeft,
   ChevronUp,
   Clock,
-  Download,
-  GooglePlay,
   Instagram,
   Mail,
   Phone,
   Pin,
-  Shield,
   Telegram,
   Whatsapp,
 } from '@/components/Icons';
-
-const DEMO = [
-  { h: '/', t: 'خانه کلاسیک' },
-  { h: '/home-editorial', t: 'خانه ادیتوریال' },
-  { h: '/home-megamarket', t: 'خانه مگامارکت' },
-  { h: '/products', t: 'فروشگاه' },
-  { h: '/category', t: 'دسته‌بندی' },
-  { h: '/product', t: 'محصول' },
-  { h: '/cart', t: 'سبد خرید' },
-  { h: '/checkout', t: 'تسویه حساب' },
-  { h: '/dashboard', t: 'داشبورد' },
-  { h: '/authentication', t: 'ورود و عضویت' },
-  { h: '/about', t: 'درباره ما' },
-  { h: '/contact', t: 'تماس با ما' },
-  { h: '/policies', t: 'سیاست‌ها' },
-  { h: '/blog', t: 'وبلاگ' },
-  { h: '/blog/layering-paeiz', t: 'تک نوشته' },
-  { h: '/503', t: '۵۰۳' },
-  { h: '/missing-page', t: '۴۰۴' },
-];
 
 export default function Footer() {
   const [email, setEmail] = useState('');
@@ -103,9 +79,8 @@ export default function Footer() {
       </div>
 
       <div className="mx-auto max-w-8xl px-4 pb-10 pt-12">
-        {/* برند + اپلیکیشن */}
-        <div className="mb-10 grid gap-10 border-b border-gray-200 pb-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+        <div className="mb-10 border-b border-gray-200 pb-10">
+          <div>
             <Link href="/" className="mb-5 inline-flex items-center gap-2.5">
               <Image src={LOGOS.square} alt="" width={44} height={44} className="h-11 w-11 rounded-2xl object-cover" />
               <div>
@@ -135,52 +110,6 @@ export default function Footer() {
                   <Icon className="h-4 w-4" />
                 </a>
               ))}
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-[#e06d69]/15 bg-gradient-to-l from-white to-[#fff4f2] p-6 md:flex-row md:items-center md:p-7">
-              <div className="flex items-center gap-4">
-                <div className="relative">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e06d69] to-[#c94459] shadow-lg shadow-[#e06d69]/30">
-                    <svg className="h-7 w-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"
-                      />
-                    </svg>
-                  </span>
-                  <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-[9px] font-extrabold text-white ring-2 ring-white">۵★</span>
-                </div>
-                <div>
-                  <h4 className="mb-1 text-base font-extrabold text-gray-800">اپلیکیشن فروشگاه لیو</h4>
-                  <p className="text-[11px] leading-5 text-gray-500">خرید آسان‌تر، تخفیف‌های اختصاصی و پیگیری سفارش در جیب شما</p>
-                </div>
-              </div>
-              <div className="flex w-full items-center gap-2 md:w-auto">
-                <a href="#" className="flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-white shadow-sm transition-colors hover:bg-black">
-                  <GooglePlay className="h-5 w-5" />
-                  <div className="text-right">
-                    <p className="text-[9px] leading-none text-gray-300">دانلود از</p>
-                    <p className="text-[12px] font-bold leading-tight">گوگل پلی</p>
-                  </div>
-                </a>
-                <a href="#" className="flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-white shadow-sm transition-colors hover:bg-black">
-                  <Apple className="h-5 w-5" />
-                  <div className="text-right">
-                    <p className="text-[9px] leading-none text-gray-300">دانلود از</p>
-                    <p className="text-[12px] font-bold leading-tight">App Store</p>
-                  </div>
-                </a>
-                <a href="#" className="flex items-center gap-2 rounded-xl bg-[#e06d69] px-4 py-2.5 text-white shadow-sm transition-colors hover:bg-[#d45853]">
-                  <Download className="h-5 w-5" />
-                  <div className="text-right">
-                    <p className="text-[9px] leading-none text-white/80">دانلود مستقیم</p>
-                    <p className="text-[12px] font-bold leading-tight">نسخه اندروید</p>
-                  </div>
-                </a>
-              </div>
             </div>
           </div>
         </div>
@@ -296,24 +225,6 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* لینک همه صفحات قالب */}
-        <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-4">
-          <p className="mb-3 flex items-center gap-2 text-[11px] font-bold text-gray-500">
-            <Shield className="h-3.5 w-3.5 text-[#e06d69]" />
-            همه صفحات این قالب
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {DEMO.map((d) => (
-              <Link
-                key={d.h}
-                href={d.h}
-                className="rounded-lg bg-[#f1f1f4] px-2.5 py-1.5 text-[11px] font-medium text-gray-600 transition-colors hover:bg-[#e06d69] hover:text-white"
-              >
-                {d.t}
-              </Link>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* نوار پایانی */}

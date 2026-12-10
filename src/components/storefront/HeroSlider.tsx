@@ -44,7 +44,7 @@ export function HeroSlider({
           const picture = (
             <picture>
               {banner.mobile && <source media="(max-width: 767px)" srcSet={banner.mobile} />}
-              <img src={banner.desktop} alt={banner.title ?? (banner.href ? 'مشاهده پیشنهاد' : '')}
+              <img src={banner.desktop} loading={idx === 0 || active ? "eager" : "lazy"} fetchPriority={compact && idx === 0 ? "high" : "auto"} alt={banner.title ?? (banner.href ? 'مشاهده پیشنهاد' : '')}
                 className={active ? `block w-full transition-opacity duration-700 ${compact ? 'max-h-[42svh] object-contain md:max-h-[65svh]' : 'h-auto'}` : 'absolute inset-0 h-full w-full object-cover opacity-0'} />
             </picture>
           );

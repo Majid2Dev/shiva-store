@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { CheckCircle, Phone } from '@/components/Icons';
 import { toFa } from '@/lib/format';
 import { normalizeDigits } from '@/lib/normalize-digits';
@@ -12,7 +13,8 @@ const emptyCode = () => Array<string>(codeLength).fill('');
 const hintClass = 'text-[11px] text-gray-500';
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
-export function OtpForm({ onClose }: { onClose?: () => void }) {
+export function OtpForm({ onClose, returnTo }: { onClose?: () => void; returnTo?: string }) {
+  const router = useRouter();
   const [phone, setPhone] = useState('');
   const [digits, setDigits] = useState(emptyCode);
   const codeInputs = useRef<Array<HTMLInputElement | null>>([]);
@@ -43,9 +45,14 @@ export function OtpForm({ onClose }: { onClose?: () => void }) {
       });
       const result = await response.json();
       if (!response.ok || result.ok !== true) {
+        if (action === 'verify') {
+          setDigits(emptyCode());
+          codeInputs.current[0]?.focus();
+        }
         setMessage(result.message ?? 'انجام درخواست ممکن نشد.');
         return;
       }
+      if (action === 'verify' && returnTo) router.replace(returnTo);
       setStage(action === 'request' ? 'code' : 'done');
       setDigits(emptyCode());
     } catch {
@@ -78,7 +85,7 @@ export function OtpForm({ onClose }: { onClose?: () => void }) {
     <div className="py-8 text-center" role="status">
       <CheckCircle className="mx-auto h-12 w-12 text-emerald-500" />
       <p className="mt-3 text-sm font-bold text-gray-800">با موفقیت وارد شدی!</p>
-      <Link href="/dashboard" onClick={onClose} className="mt-4 inline-block rounded-xl bg-[#e06d69] px-5 py-2.5 text-[11px] font-bold text-white">رفتن به داشبورد</Link>
+      <Link href={returnTo ?? "/dashboard"} onClick={onClose} className="mt-4 inline-block rounded-xl bg-[#e06d69] px-5 py-2.5 text-[11px] font-bold text-white">{returnTo ? 'ادامهٔ خرید' : 'رفتن به داشبورد'}</Link>
     </div>
   );
 

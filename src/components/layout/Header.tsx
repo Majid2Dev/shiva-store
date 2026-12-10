@@ -2,17 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { LOGOS, STORE_NAME } from '@/lib/brand';
 import { useShop } from '@/components/cart/ShopProvider';
 import { AuthModal } from '@/components/account/AuthModal';
-import { MENU, SEARCH_SUGGESTIONS, TRENDING, IMG } from '@/lib/data';
+import { PRODUCTS, type Product } from '@/lib/catalog/preview';
+import { MENU, TRENDING, IMG } from '@/lib/data';
 import { categoryHref, type StoreCategory } from '@/lib/categories';
 import { faNum, toFa } from '@/lib/format';
 import {
   Bag,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Close,
   Home,
   Phone,
@@ -26,6 +29,9 @@ import {
 import { QtyStepper } from '@/components/ui';
 
 export default function Header() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const categoryPage = pathname === "/category" || pathname?.startsWith("/category/");
   const { items, count, total, remove, setQty } = useShop();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -86,9 +92,69 @@ export default function Header() {
       })),
     }));
 
-  const filtered = query.trim()
-    ? SEARCH_SUGGESTIONS.filter((s) => s.t.includes(query.trim())).slice(0, 6)
-    : SEARCH_SUGGESTIONS.slice(0, 6);
+  const term = query.trim();
+  const searchVisible = searchOpen || mobileSearch;
+  const [results, setResults] = useState<{ term: string; products: Product[] | null }>();
+  const [retry, setRetry] = useState(0);
+  const preview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1';
+
+  useEffect(() => {
+    if (!searchVisible || !term || preview) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const path = (process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/api/products/?' + new URLSearchParams({ search: term });
+        const response = await fetch(path, { signal: controller.signal });
+        if (!response.ok) throw new Error('Search failed');
+        const { products } = await response.json();
+        if (!Array.isArray(products)) throw new Error('Invalid search results');
+        if (!controller.signal.aborted) setResults({ term, products });
+      } catch {
+        if (!controller.signal.aborted) setResults({ term, products: null });
+      }
+    }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [term, searchVisible, retry, preview]);
+
+  const products = preview ? PRODUCTS.filter(product => product.name.includes(term) || product.brand.includes(term)).slice(0, 6)
+    : results?.term === term ? results.products : undefined;
+  const allResults = '/products/?' + new URLSearchParams({ search: term });
+  const closeSearch = () => { setSearchOpen(false); setMobileSearch(false); };
+  const submitSearch = () => {
+    if (!term) { setSearchOpen(true); return; }
+    closeSearch();
+    router.push(allResults);
+  };
+
+  const searchResults = term && (
+    <div className="space-y-1" aria-live="polite" aria-busy={products === undefined}>
+      {products === undefined ? (
+        <div role="status">
+          <span className="sr-only">در حال جست‌وجوی محصولات</span>
+          {[0, 1, 2].map(index => <div key={index} aria-hidden="true" className="flex items-center gap-3 p-2.5 motion-safe:animate-pulse">
+            <div className="size-10 rounded-lg bg-gray-200" />
+            <div className="flex-1 space-y-2"><div className="h-3 w-2/3 rounded bg-gray-200" /><div className="h-2 w-1/3 rounded bg-gray-100" /></div>
+          </div>)}
+        </div>
+      ) : products === null ? (
+        <div className="py-4 text-center text-sm text-gray-600">
+          دریافت نتایج ممکن نشد. <button type="button" className="text-[#a33e3c] underline" onClick={() => { setResults(undefined); setRetry(value => value + 1); }}>تلاش دوباره</button>
+        </div>
+      ) : products.length === 0 ? (
+        <p className="py-5 text-center text-sm text-gray-500">محصولی برای «{term}» پیدا نشد.</p>
+      ) : products.map(product => (
+        <Link key={product.id} href={'/product/' + encodeURIComponent(product.slug)} onClick={closeSearch}
+          className="group flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-[#e06d69]/5">
+          <img src={product.img} alt="" className="size-10 shrink-0 rounded-lg bg-[#f1f1f4] object-cover" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm text-gray-800">{product.name}</span>
+            <span className="block text-[10px] text-gray-500">{product.cat}</span>
+          </span>
+          <ChevronLeft className="h-4 w-4 shrink-0 text-gray-400" />
+        </Link>
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -104,8 +170,19 @@ export default function Header() {
       )}
 
       <header className="fixed inset-x-0 top-2 z-40 mx-auto w-[calc(100%-1rem)] max-w-7xl rounded-xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.05)] md:top-[40px] md:rounded-2xl">
+        {categoryPage && (
+          <div className="flex items-center gap-2 px-2 py-2 md:hidden">
+            <Link href={pathname?.replace(/\/$/, '') === '/category' ? '/' : '/category'} aria-label="بازگشت" className="grid size-11 place-items-center rounded-lg hover:bg-gray-50">
+              <ChevronRight className="size-5" />
+            </Link>
+            <span className="me-auto text-sm font-bold">دسته‌بندی‌ها</span>
+            <button type="button" onClick={() => setMobileSearch(true)} aria-label="جست‌وجو"
+              className="grid size-11 place-items-center rounded-lg hover:bg-gray-50"><Search className="size-5" /></button>
+            <Link href="/cart" aria-label="سبد خرید" className="grid size-11 place-items-center rounded-lg hover:bg-gray-50"><Bag className="size-5" /></Link>
+          </div>
+        )}
         {/* ردیف اول */}
-        <div className="flex items-center gap-2 px-3 pb-3 pt-3 sm:gap-3 sm:px-4 sm:pt-4 md:gap-8 md:px-8 md:pb-4 md:pt-6">
+        <div className={`items-center gap-2 px-3 pb-3 pt-3 sm:gap-3 sm:px-4 sm:pt-4 md:flex md:gap-8 md:px-8 md:pb-4 md:pt-6 ${categoryPage ? "hidden" : "flex"}`}>
           <Link href="/" className="shrink-0 select-none">
             <Image src={LOGOS.header} alt={STORE_NAME} width={132} height={60} preload className="h-10 w-auto object-contain sm:h-12" />
           </Link>
@@ -114,6 +191,9 @@ export default function Header() {
           <div className="relative mx-auto hidden min-w-0 max-w-2xl flex-1 md:block">
             <input
               value={query}
+              maxLength={100}
+              aria-label="جست‌وجوی محصول"
+              onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) submitSearch(); }}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => {
                 setSearchOpen(true);
@@ -124,7 +204,7 @@ export default function Header() {
               placeholder="جستجوی محصول ..."
               className="w-full rounded-full bg-[#f1f1f4] py-3 pl-12 pr-5 text-sm text-gray-700 placeholder-gray-400 outline-none transition focus:bg-white focus:ring-2 focus:ring-[#e06d69]/30"
             />
-            <button className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 transition-colors hover:text-[#e06d69]" aria-label="جستجو">
+            <button type="button" onClick={submitSearch} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 transition-colors hover:text-[#e06d69]" aria-label="جستجو">
               <Search className="h-5 w-5" />
             </button>
 
@@ -161,39 +241,17 @@ export default function Header() {
                 )}
 
                 <div className="max-h-72 space-y-1 overflow-y-auto thin-scroll">
-                  {filtered.map((s) => (
-                    <Link
-                      key={s.t}
-                      href="/products"
-                      className="group flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-[#e06d69]/5"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f1f1f4] group-hover:bg-[#e06d69]/10">
-                        <Search className="h-4 w-4 text-gray-400 group-hover:text-[#e06d69]" strokeWidth={1.8} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-gray-800 group-hover:text-[#e06d69]">{s.t}</p>
-                        <p className="mt-0.5 text-[10px] text-gray-400">{s.c}</p>
-                      </div>
-                      <ChevronLeft className="h-4 w-4 text-gray-300 transition-transform group-hover:text-[#e06d69]" />
-                    </Link>
-                  ))}
-                  {filtered.length === 0 && (
-                    <div className="py-8 text-center">
-                      <p className="text-sm text-gray-500">
-                        نتیجه‌ای برای «<span className="text-[#e06d69]">{query}</span>» یافت نشد
-                      </p>
-                    </div>
-                  )}
+                  {searchResults}
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
                   <button onClick={() => setQuery('')} className="text-[11px] text-gray-400 hover:text-gray-600">
                     پاک کردن جستجو
                   </button>
-                  <Link href="/products" className="flex items-center gap-1 text-xs font-bold text-[#e06d69]">
+                  {!!products?.length && term && <Link href={allResults} onClick={closeSearch} className="flex items-center gap-1 text-xs font-bold text-[#e06d69]">
                     مشاهده همه نتایج
                     <ChevronLeft className="h-3 w-3" />
-                  </Link>
+                  </Link>}
                 </div>
               </div>
             )}
@@ -490,11 +548,14 @@ export default function Header() {
 
         {/* جستجوی موبایل */}
         {mobileSearch && (
-          <div className="fixed inset-0 z-50 bg-white md:hidden">
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-white md:hidden">
             <div className="flex items-center gap-2 border-b border-gray-100 p-3">
               <div className="relative flex-1">
                 <input
                   autoFocus
+                  maxLength={100}
+                  aria-label="جست‌وجوی محصول"
+                  onKeyDown={event => { if (event.key === 'Enter' && term && !event.nativeEvent.isComposing) submitSearch(); }}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="جستجوی محصول ..."
@@ -507,6 +568,7 @@ export default function Header() {
               </button>
             </div>
             <div className="p-4">
+              {!term && <>
               <p className="mb-2 text-[11px] font-bold text-gray-500">پیشنهادات پرطرفدار</p>
               <div className="mb-4 flex flex-wrap gap-2">
                 {TRENDING.map((t) => (
@@ -519,15 +581,9 @@ export default function Header() {
                   </button>
                 ))}
               </div>
-              {filtered.map((s) => (
-                <Link key={s.t} href="/products" className="flex items-center gap-3 border-b border-gray-50 py-3">
-                  <Search className="h-4 w-4 text-gray-300" />
-                  <div>
-                    <p className="text-sm text-gray-800">{s.t}</p>
-                    <p className="text-[10px] text-gray-400">{s.c}</p>
-                  </div>
-                </Link>
-              ))}
+              </>}
+              {searchResults}
+              {!!products?.length && term && <Link href={allResults} onClick={closeSearch} className="mt-4 inline-block text-sm font-bold text-[#a33e3c]">مشاهده همه نتایج</Link>}
             </div>
           </div>
         )}

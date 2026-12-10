@@ -19,6 +19,7 @@ export interface Product {
   badges?: Badge[];
   img: string;
   gallery?: string[];
+  simpleCartVariantId?: string;
   collectionVariantId?: string;
   colors: { name: string; hex: string }[];
   sizes: string[];

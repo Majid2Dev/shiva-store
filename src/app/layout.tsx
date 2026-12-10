@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { siteUrl } from '@/lib/seo';
 import { LOGOS, STORE_NAME } from '@/lib/brand';
 import { ShopProvider } from '@/components/cart/ShopProvider';
 
 export const metadata: Metadata = {
-  title: STORE_NAME,
+  metadataBase: siteUrl,
+  title: { default: STORE_NAME, template: '%s | ' + STORE_NAME },
   icons: { icon: LOGOS.header },
   description:
-    'قالب فروشگاهی فروشگاه لیو؛ سه حال‌وهوای متفاوت برای صفحه اصلی و ۱۴ صفحه داخلی، کاملاً راست‌چین و بازنویسی‌شده با Next.js.',
+    'فروشگاه اینترنتی پوشاک لیو. مدل‌های زنانه و مردانه، کیف و کفش را ببینید و بر اساس سایز، رنگ و دسته‌بندی انتخاب کنید.',
 };
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '';

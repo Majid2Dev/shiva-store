@@ -24,9 +24,10 @@ const SORTS = ['جدیدترین', 'ارزان‌ترین', 'گران‌ترین
 type LivePage = { products: Product[]; totalItems: number; totalPages: number; facets?: CatalogFacet[] };
 const preview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1';
 
-export function ShopBody({ categories = [], initialCategory = '', embedded = false }: {
+export function ShopBody({ categories = [], initialCategory = '', initialSearch = '', embedded = false }: {
   categories?: StoreCategory[];
   initialCategory?: string;
+  initialSearch?: string;
   embedded?: boolean;
 }) {
   const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -34,7 +35,7 @@ export function ShopBody({ categories = [], initialCategory = '', embedded = fal
   const [sortOpen, setSortOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [cat, setCat] = useState(preview ? 'همه محصولات' : initialCategory);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialSearch);
   const [min, setMin] = useState(0);
   const [max, setMax] = useState(10000000);
   const [inStock, setInStock] = useState(false);

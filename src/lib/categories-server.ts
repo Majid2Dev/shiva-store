@@ -1,5 +1,8 @@
 import 'server-only';
+import type {} from 'react/canary';
+import { cache } from 'react';
 
+import { imageUrl } from '@/lib/catalog/live';
 import { callLeeoApi } from '@/api/callLeeoApi';
 import type { StoreCategory } from '@/lib/categories';
 
@@ -13,7 +16,21 @@ function categoryId(value: unknown): string | null {
   return /^[1-9][0-9]*$/.test(String(value)) ? String(value) : null;
 }
 
-export async function getCategories(): Promise<StoreCategory[]> {
+export async function getCategoryPictures() {
+  const result = await callLeeoApi('/v1/Category/GetCategoryHome', { signal: AbortSignal.timeout(1500) }).catch(() => null);
+  const pictures = new Map<string, string>();
+  if (!record(result) || result.isSuccess !== true || !Array.isArray(result.data)) return pictures;
+
+  for (const row of result.data) {
+    if (!record(row) || typeof row.slug !== 'string') continue;
+    const value = row.mobilePicture || row.desktopPicture;
+    const url = typeof value === 'string' ? imageUrl(value) : undefined;
+    if (url) pictures.set(row.slug, url);
+  }
+  return pictures;
+}
+
+export const getCategories = cache(async (): Promise<StoreCategory[]> => {
   const signal = AbortSignal.timeout(6000);
   const items = new Map<string, StoreCategory>();
   let afterId = '0';
@@ -46,4 +63,4 @@ export async function getCategories(): Promise<StoreCategory[]> {
   }
 
   return [...items.values()].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name, 'fa'));
-}
+});

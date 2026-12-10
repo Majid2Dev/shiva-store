@@ -36,7 +36,7 @@ function CampaignBanner({ banner, alt, className, imageClassName }: {
   const image = (
     <picture>
       {banner.mobile && <source media="(max-width: 767px)" srcSet={banner.mobile} />}
-      <img src={banner.desktop} alt={banner.title ?? alt} className={imageClassName} />
+      <img src={banner.desktop} alt={banner.title ?? alt} loading="lazy" decoding="async" className={imageClassName} />
     </picture>
   );
   return banner.href
@@ -94,11 +94,12 @@ async function HomeCategoryRows({ banners }: { banners: HomeBanner[] }) {
 }
 
 async function HomeCollections() {
-  const placements = await Promise.all(
-    (['HomeTop', 'HomeMiddle', 'HomeBottom'] as const).map(placement => listCollections(placement).catch(() => [])),
-  );
+  const [placements, productRows] = await Promise.all([
+    Promise.all((['HomeTop', 'HomeMiddle', 'HomeBottom'] as const).map(placement => listCollections(placement).catch(() => []))),
+    listHomeProductRows(),
+  ]);
   const collections = placements.flat();
-  const defaults = (await listHomeProductRows()).filter(row =>
+  const defaults = productRows.filter(row =>
     row.products.length && !collections.some(collection => collection.slug === row.slug));
   return <>
     {placements[0].map(collection => <DynamicProductCollection key={collection.slug} collection={collection} />)}
@@ -115,6 +116,8 @@ async function HomeCollections() {
     {[...placements[1], ...placements[2]].map(collection => <DynamicProductCollection key={collection.slug} collection={collection} />)}
   </>;
 }
+
+export const metadata = { alternates: { canonical: '/' } };
 
 export default async function HomeClassic() {
   if (process.env.GITHUB_PAGES !== '1') await connection();
