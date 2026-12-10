@@ -2,6 +2,9 @@ import type {} from 'react/canary';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { readProduct, readProductBySlug } from '@/lib/catalog/live';
+import { Accordion } from '@/components/ui';
+import { readProductFeedback } from '@/lib/catalog/product-feedback';
+import { faqSchema } from '@/lib/faq-schema';
 import { productHref } from '@/lib/product-href';
 import { categoryHref } from '@/lib/categories';
 import { getCategories } from '@/lib/categories-server';
@@ -41,6 +44,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const { product } = detail;
   const href = productHref(product);
   if (String(product.id) !== slug || product.slug !== name) permanentRedirect(productHref(product, initialVariantId));
+  const feedback = await readProductFeedback(product.id, product.slug);
+  const reviewCount = feedback.reviews?.length ?? 0;
+  const rating = feedback.reviews?.reduce((sum, review) => sum + review.rating, 0) ?? 0;
   const selected = detail.variants.find(item => item.id === initialVariantId)
     ?? (detail.variants.length === 1 ? detail.variants[0] : undefined);
   const live = selected?.product.live;
@@ -50,6 +56,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     '@type': 'Product',
     name: product.name,
     url,
+    ...(reviewCount > 0 && { aggregateRating: { '@type': 'AggregateRating', ratingValue: Number((rating / reviewCount).toFixed(2)), reviewCount } }),
     image: (product.gallery ?? [product.img]).map(publicUrl),
     ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
     ...(selected?.product.code && { sku: selected.product.code }),
@@ -63,6 +70,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-    <ProductDetail key={slug + ':' + (initialVariantId ?? '')} p={product} catalog={{ ...detail, categoryPath: categoryHref(detail.categorySlug, categories) }} initialVariantId={initialVariantId} />
+    <ProductDetail key={slug + ':' + (initialVariantId ?? '')} p={reviewCount ? { ...product, reviews: reviewCount, rating: rating / reviewCount } : product} catalog={{ ...detail, reviews: feedback.reviews, categoryPath: categoryHref(detail.categorySlug, categories) }} initialVariantId={initialVariantId} />
+    {feedback.faq.length > 0 && <section className="mx-auto max-w-7xl space-y-3 px-4 pb-10">
+      <h2 className="text-lg font-black">سوالات متداول این محصول</h2>
+      <Accordion items={feedback.faq} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqSchema(feedback.faq) }} />
+    </section>}
   </>;
 }

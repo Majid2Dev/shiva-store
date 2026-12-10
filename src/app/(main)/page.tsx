@@ -344,6 +344,7 @@ export default async function HomeClassic() {
 
           <div className="lg:col-span-2">
             <Accordion items={FAQ} numbered />
+            <Link href="/faq" className="mt-3 inline-block text-sm font-bold text-[#a33e3c]">مشاهدهٔ سوالات متداول</Link>
           </div>
         </div>
       </section>

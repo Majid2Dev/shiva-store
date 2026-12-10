@@ -10,6 +10,9 @@ import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
 import { useGuestCart } from '@/components/cart/GuestCart';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Countdown, QtyStepper, Stars } from '@/components/ui';
+import { ProductFeedback } from '@/components/storefront/ProductFeedback';
+import type { Review } from '@/lib/catalog/product-feedback';
+import { productHref } from '@/lib/product-href';
 import { categoryHref } from '@/lib/categories';
 import { matches, variantAxes, type DetailVariant, type VariantSelection } from '@/lib/catalog/variant-selection';
 import { ProductCard } from '@/components/storefront/cards';
@@ -54,7 +57,7 @@ function DealClock({ end }: { end: number }) {
   </div>;
 }
 
-type Catalog = { variants: DetailVariant[]; categorySlug?: string; categoryPath?: string; productReference?: string; datasheetUrl?: string; specifications: { label: string; value: string }[] };
+type Catalog = { reviews?: Review[] | null; variants: DetailVariant[]; categorySlug?: string; categoryPath?: string; productReference?: string; datasheetUrl?: string; specifications: { label: string; value: string }[] };
 
 export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; catalog?: Catalog; initialVariantId?: string }) {
   const guestCart = useGuestCart();
@@ -486,7 +489,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
               </div>
             )}
 
-            {tab === 'reviews' && (catalog ? <p className="text-xs text-gray-500">اطلاعات نظرات این کالا در دسترس نیست.</p> : (
+            {tab === 'reviews' && (catalog ? <ProductFeedback key="review" kind="review" product={String(p.id)} slug={p.slug} href={productHref(p, initialVariantId)} reviews={catalog.reviews ?? null} /> : (
               <div>
                 <div className="mb-5 flex flex-wrap items-center gap-6 rounded-2xl bg-[#f7f7f8] p-4">
                   <div className="text-center">
@@ -530,7 +533,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
               </div>
             ))}
 
-            {tab === 'qa' && (catalog ? <p className="text-xs text-gray-500">اطلاعات پرسش و پاسخ این کالا در دسترس نیست.</p> : (
+            {tab === 'qa' && (catalog ? <ProductFeedback key="question" kind="question" product={String(p.id)} slug={p.slug} href={productHref(p, initialVariantId)} reviews={null} /> : (
               <div className="space-y-3">
                 {[
                   { q: 'این مدل آستر دارد؟', a: 'بله، آستر ویسکوز دارد و کاملاً ضدحساسیت است.' },

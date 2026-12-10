@@ -121,7 +121,7 @@ export default function Footer() {
               { t: 'درباره ما', h: '/about' },
               { t: 'تماس با ما', h: '/contact' },
               { t: 'مجله مد', h: '/blog' },
-              { t: 'سوالات متداول', h: '/contact' },
+              { t: 'سوالات متداول', h: '/faq' },
               { t: 'فرصت‌های شغلی', h: '/about' },
               { t: 'فروشنده شوید', h: '/contact' },
             ].map((l) => (

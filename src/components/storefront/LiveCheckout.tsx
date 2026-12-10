@@ -2,6 +2,7 @@
 
 import { productHref } from '@/lib/product-href';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useGuestCart } from '@/components/cart/GuestCart';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Lock, Pin, Truck } from '@/components/Icons';
@@ -9,9 +10,19 @@ import { commerce } from '@/lib/commerce-client';
 import { formatRetailToman, toFa } from '@/lib/format';
 
 type Line = { productId: string | number; variantId: string | number; productName?: string; quantity: number; issue?: string; lineAmount?: string };
-type Basket = { items: Line[]; totalAmount?: string; subtotal?: string; discount?: string; quoteToken?: string; issue?: string };
+export type Basket = { items: Line[]; totalAmount?: string; subtotal?: string; discount?: string; quoteToken?: string; issue?: string };
 type Address = { id: string | number; fullAddress: string; fullName: string };
 type Receipt = { orderId: string; orderReference?: string; paymentState: string };
+const addressControl = 'w-full rounded-xl border border-gray-200 bg-[#f7f7f8] px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-[#e06d69] focus:bg-white focus:ring-4 focus:ring-[#e06d69]/10 disabled:opacity-60';
+
+const addressFields = [
+  { name: 'fullName', label: 'نام و نام خانوادگی گیرنده', autoComplete: 'name' },
+  { name: 'phoneNumber', label: 'شماره موبایل', autoComplete: 'tel-national', inputMode: 'tel', placeholder: '۰۹xxxxxxxxx' },
+  { name: 'provice', label: 'استان', autoComplete: 'address-level1' },
+  { name: 'city', label: 'شهر', autoComplete: 'address-level2' },
+  { name: 'zipCode', label: 'کد پستی', autoComplete: 'postal-code', inputMode: 'numeric' },
+] as const;
+
 const price = (amount?: string) => amount && /^[0-9]+$/.test(amount) ? formatRetailToman(amount) + ' تومان' : '—';
 
 export function AddressForm({ onSaved }: { onSaved: () => void }) {
@@ -32,12 +43,24 @@ export function AddressForm({ onSaved }: { onSaved: () => void }) {
     } catch { setMessage('ثبت نشانی ممکن نشد. مشخصات را بررسی کنید.'); }
     finally { setPending(false); }
   }}>
-    {([['fullName', 'نام گیرنده'], ['phoneNumber', 'موبایل'], ['zipCode', 'کد پستی'],
-      ['provice', 'استان'], ['city', 'شهر'], ['fullAddress', 'نشانی کامل']] as const).map(([name, label]) => (
-      <label key={name} className="grid gap-1">{label}<input required name={name} maxLength={name === 'fullAddress' ? 500 : 100} className="rounded border px-2 py-1" /></label>
+    {addressFields.map(field => (
+      <label key={field.name} className="grid gap-1.5 text-xs font-bold text-gray-700">
+        <span>{field.label} <span aria-hidden="true" className="text-[#a33e3c]">*</span></span>
+        <input required name={field.name} autoComplete={field.autoComplete} maxLength={100} disabled={pending}
+          className={addressControl}
+          {...('inputMode' in field ? { inputMode: field.inputMode, dir: 'ltr' } : {})}
+          {...('placeholder' in field ? { placeholder: field.placeholder } : {})} />
+      </label>
     ))}
-    <button disabled={pending} className="justify-self-start underline">ثبت نشانی</button>
-    <p role="status">{message}</p>
+    <label className="grid gap-1.5 text-xs font-bold text-gray-700 sm:col-span-2">
+      <span>نشانی کامل <span aria-hidden="true" className="text-[#a33e3c]">*</span></span>
+      <textarea required name="fullAddress" autoComplete="street-address" rows={3} maxLength={500}
+        disabled={pending} className={addressControl + ' resize-y'} />
+    </label>
+    <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      <button disabled={pending} className={primary} type="submit">{pending ? 'در حال ثبت…' : 'ثبت نشانی'}</button>
+      <p role="status" className="text-xs text-gray-600">{message}</p>
+    </div>
   </form>;
 }
 
@@ -66,7 +89,8 @@ async function readAddresses() {
   return result.data;
 }
 
-export function LiveCheckout() {
+export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
+  const router = useRouter();
   const guestCart = useGuestCart();
   const [basket, setBasket] = useState<Basket>();
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -82,7 +106,7 @@ export function LiveCheckout() {
   const [login, setLogin] = useState(false);
 
   function fail(reason: unknown) {
-    if (reason instanceof Error && reason.message === '401') setLogin(true);
+    if (reason instanceof Error && ['401', '403'].includes(reason.message)) setLogin(true);
     else setError(reason instanceof Error && reason.message === '409'
       ? 'سبد یا برآورد تغییر کرده است. دوباره بررسی کنید.'
       : 'انجام درخواست ممکن نشد. دوباره تلاش کنید.');
@@ -91,12 +115,17 @@ export function LiveCheckout() {
   const sync = useRef(guestCart.sync);
   useEffect(() => {
     let active = true;
-    commerce<Basket>().then(value => sync.current(value)).then(value => { if (active) setBasket(value); }).catch(reason => { if (active) fail(reason); });
+    const currentBasket = retry === 0 ? Promise.resolve(initialBasket) : commerce<Basket>();
+    currentBasket.then(value => sync.current(value)).then(value => { if (active) setBasket(value); }).catch(reason => { if (active) fail(reason); });
     readAddresses()
       .then(result => { if (active) setAddresses(result); })
       .catch(reason => { if (active) fail(reason); });
     return () => { active = false; };
-  }, [retry]);
+  }, [initialBasket, retry]);
+
+  useEffect(() => {
+    if (login) router.replace('/authentication/?next=%2Fcheckout%2F');
+  }, [login, router]);
 
   async function run(operation: () => Promise<void>) {
     if (lock.current) return;
@@ -160,7 +189,7 @@ export function LiveCheckout() {
         {step === 2 && <>
           <h2 className="flex items-center gap-2 font-black"><Pin className="size-4 text-[#a33e3c]" /> اطلاعات ارسال</h2>
           {addresses.length > 0 && <label className="block text-xs font-bold">نشانی
-            <select className="mt-2 block w-full rounded-xl border border-gray-200 bg-gray-50 p-3" disabled={locked} value={address} onChange={event => setAddress(event.target.value)}>
+            <select className={addressControl + " mt-2 block"} disabled={locked} value={address} onChange={event => setAddress(event.target.value)}>
               <option value="">انتخاب نشانی</option>
               {addresses.map(item => <option key={item.id} value={String(item.id)}>{item.fullName} · {item.fullAddress}</option>)}
             </select>

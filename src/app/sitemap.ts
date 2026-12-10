@@ -7,7 +7,7 @@ import { listProducts } from '@/lib/catalog/live';
 import { publicUrl } from '@/lib/seo';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const paths = ['/', '/products/', '/category/', '/about/', '/contact/', '/policies/'];
+  const paths = ['/', '/products/', '/category/', '/about/', '/contact/', '/policies/', '/faq/'];
   if (process.env.GITHUB_PAGES !== '1') {
     await connection();
     const [categories, firstPage] = await Promise.all([
