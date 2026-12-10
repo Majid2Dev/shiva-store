@@ -7,10 +7,9 @@ import { useOfferExpiry } from '@/lib/catalog/use-offer-expiry';
 import type { Product } from '@/lib/catalog/preview';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
-import { commerce } from '@/lib/commerce-client';
+import { useGuestCart } from '@/components/cart/GuestCart';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Countdown, QtyStepper, Stars } from '@/components/ui';
-import { productHref } from '@/lib/product-href';
 import { categoryHref } from '@/lib/categories';
 import { matches, variantAxes, type DetailVariant, type VariantSelection } from '@/lib/catalog/variant-selection';
 import { ProductCard } from '@/components/storefront/cards';
@@ -58,6 +57,7 @@ function DealClock({ end }: { end: number }) {
 type Catalog = { variants: DetailVariant[]; categorySlug?: string; categoryPath?: string; productReference?: string; datasheetUrl?: string; specifications: { label: string; value: string }[] };
 
 export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; catalog?: Catalog; initialVariantId?: string }) {
+  const guestCart = useGuestCart();
   const { add, wishlist, toggleWish, notify } = useShop();
   const gallery = p.gallery ?? [p.img, PRODUCTS[0].img, PRODUCTS[3].img, PRODUCTS[6].img, PRODUCTS[8].img];
   const [img, setImg] = useState(0);
@@ -119,14 +119,12 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
       else if (selected?.product.live?.available && !adding && !expired) {
         setAdding(true);
         try {
-          await commerce('', { action: 'add', productId: String(p.id), variantId: selected.id, quantity: qty });
+          guestCart.add({ productId: String(p.id), variantId: selected.id, quantity: qty, name: p.name, slug: p.slug,
+            image: p.img, price: selected.product.live.priceIrr, originalPrice: selected.product.live.originalIrr,
+            detail: [selected.product.code, colorLabel, sizeLabel].filter(Boolean).join(' · ') });
           notify('به سبد اضافه شد');
-        } catch (error) {
-          if (error instanceof Error && error.message === '401') {
-            const next = productHref(p, selected.id);
-            router.push('/authentication/?' + new URLSearchParams({ next }));
-          }
-          else notify('افزودن به سبد ممکن نشد. قیمت و موجودی را بررسی کنید.');
+        } catch {
+          notify('ذخیرهٔ سبد خرید ممکن نشد.');
         } finally {
           setAdding(false);
         }

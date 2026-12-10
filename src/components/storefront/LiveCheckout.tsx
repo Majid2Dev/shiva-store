@@ -2,14 +2,14 @@
 
 import { productHref } from '@/lib/product-href';
 import Link from 'next/link';
+import { useGuestCart } from '@/components/cart/GuestCart';
 import { useEffect, useRef, useState } from 'react';
-import { ProductCard } from '@/components/storefront/cards';
-import type { Collection } from '@/lib/catalog/collections';
+import { CheckCircle, Lock, Pin, Truck } from '@/components/Icons';
 import { commerce } from '@/lib/commerce-client';
-import { formatRetailToman } from '@/lib/format';
+import { formatRetailToman, toFa } from '@/lib/format';
 
 type Line = { productId: string | number; variantId: string | number; productName?: string; quantity: number; issue?: string; lineAmount?: string };
-type Basket = { items: Line[]; totalAmount?: string; quoteToken?: string; issue?: string };
+type Basket = { items: Line[]; totalAmount?: string; subtotal?: string; discount?: string; quoteToken?: string; issue?: string };
 type Address = { id: string | number; fullAddress: string; fullName: string };
 type Receipt = { orderId: string; orderReference?: string; paymentState: string };
 const price = (amount?: string) => amount && /^[0-9]+$/.test(amount) ? formatRetailToman(amount) + ' تومان' : '—';
@@ -17,7 +17,7 @@ const price = (amount?: string) => amount && /^[0-9]+$/.test(amount) ? formatRet
 export function AddressForm({ onSaved }: { onSaved: () => void }) {
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
-  return <form className="grid gap-2" onSubmit={async event => {
+  return <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={async event => {
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
@@ -58,13 +58,23 @@ export function CustomerAddresses({ initial }: { initial: Address[] }) {
   </section>;
 }
 
-export function LiveCheckout({ checkout = false, recommendations = [] }: { checkout?: boolean; recommendations?: Collection[] }) {
+const primary = "inline-block rounded-xl bg-[#e06d69] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
+
+async function readAddresses() {
+  const result = await commerce<{ isSuccess: boolean; data: Address[] }>("?resource=addresses");
+  if (!result.isSuccess || !Array.isArray(result.data)) throw new Error("address");
+  return result.data;
+}
+
+export function LiveCheckout() {
+  const guestCart = useGuestCart();
   const [basket, setBasket] = useState<Basket>();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [address, setAddress] = useState('');
   const [method, setMethod] = useState(1);
+  const [step, setStep] = useState(2);
+  const [retry, setRetry] = useState(0);
   const [error, setError] = useState('');
-  const [added, setAdded] = useState('');
   const [locked, setLocked] = useState(false);
   const lock = useRef(false);
   const [receipt, setReceipt] = useState<Receipt>();
@@ -78,95 +88,122 @@ export function LiveCheckout({ checkout = false, recommendations = [] }: { check
       : 'انجام درخواست ممکن نشد. دوباره تلاش کنید.');
   }
 
+  const sync = useRef(guestCart.sync);
   useEffect(() => {
     let active = true;
-    commerce<Basket>().then(value => { if (active) setBasket(value); }).catch(reason => { if (active) fail(reason); });
-    if (checkout) commerce<{ isSuccess: boolean; data: Address[] }>('?resource=addresses')
-      .then(result => { if (!result.isSuccess || !Array.isArray(result.data)) throw new Error('address'); if (active) setAddresses(result.data); })
+    commerce<Basket>().then(value => sync.current(value)).then(value => { if (active) setBasket(value); }).catch(reason => { if (active) fail(reason); });
+    readAddresses()
+      .then(result => { if (active) setAddresses(result); })
       .catch(reason => { if (active) fail(reason); });
     return () => { active = false; };
-  }, [checkout]);
+  }, [retry]);
 
   async function run(operation: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
     setLocked(true);
     setError('');
-    setAdded('');
     try { await operation(); } catch (reason) { setQuote(undefined); fail(reason); }
     finally { lock.current = false; setLocked(false); }
   }
 
-  if (login) return <Link href={'/authentication/?' + new URLSearchParams({ next: checkout ? '/checkout/' : '/cart/' })} className="underline">برای خرید وارد حساب کاربری شوید.</Link>;
+  if (login) return <div className="rounded-2xl bg-white p-8 text-center"><Link href="/authentication/?next=%2Fcheckout%2F" className="font-bold text-[#a33e3c] underline">برای خرید وارد حساب کاربری شوید.</Link></div>;
   if (receipt) {
     const reference = receipt.orderReference ?? 'LOS/' + receipt.orderId.padStart(7, '0');
-    return <p role="status">سفارش ثبت شد. <Link className="underline" href={'/dashboard/orders/?' + new URLSearchParams({ reference })}><bdi>{reference}</bdi></Link> {receipt.paymentState === 'Paid' ? 'پرداخت‌شده' : 'وضعیت پرداخت در سفارش قابل مشاهده است.'}</p>;
+    return <section role="status" className="mx-auto max-w-xl rounded-[28px] bg-white p-10 text-center">
+      <CheckCircle className="mx-auto size-14 rounded-full bg-emerald-50 p-3 text-emerald-600" />
+      <h2 className="mt-4 text-2xl font-black">سفارش شما ثبت شد!</h2>
+      <p className="mt-3 text-sm text-gray-500">کد پیگیری سفارش <bdi className="font-bold text-[#a33e3c]">{reference}</bdi></p>
+      <p className="mt-2 text-xs text-gray-600">{receipt.paymentState === 'Paid' ? 'پرداخت‌شده' : 'وضعیت پرداخت در سفارش قابل مشاهده است.'}</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Link className={primary} href={'/dashboard/orders/?' + new URLSearchParams({ reference })}>پیگیری سفارش</Link>
+        <Link className="rounded-xl border px-4 py-2 text-sm font-bold" href="/products">ادامه خرید</Link>
+      </div>
+    </section>;
+  }
+  if (!basket) return <div className="rounded-2xl bg-white p-8" role="status">{error || 'در حال دریافت سبد خرید…'}
+    {error && <button className="ms-2 underline" onClick={() => { setError(''); setRetry(value => value + 1); }}>تلاش دوباره</button>}</div>;
+  if (!basket.items.length) return <div className="rounded-2xl bg-white p-8">سبد خرید خالی است. <Link className="underline" href="/cart">بازگشت به سبد</Link></div>;
+
+  function advance() {
+    if (step === 2) { setStep(3); return; }
+    if (step === 3) void run(async () => {
+      const result = await commerce<Basket>('?' + new URLSearchParams({ address, method: String(method) }));
+      setBasket(result);
+      if (!result.quoteToken || result.issue || result.items.some(item => item.issue)) {
+        setError('برای این سبد و روش تحویل برآورد قابل ثبت صادر نشد.');
+        return;
+      }
+      setQuote(result);
+      setStep(4);
+    });
+    if (step === 4 && quote?.quoteToken && !quote.issue) void run(async () => {
+      try {
+        setReceipt(await commerce<Receipt>('', { action: 'submit', address, method, quoteToken: quote.quoteToken }));
+        guestCart.markOrdered();
+      } catch (reason) { setStep(3); throw reason; }
+    });
   }
 
-  return <section className="space-y-4 rounded-xl bg-white p-4">
-    {error && <p role="alert">{error}</p>}
-    {!basket && !error && <p role="status">در حال دریافت سبد خرید…</p>}
-    {basket?.items.length === 0 && <p>سبد خرید خالی است.</p>}
-    <ul className="space-y-3">
-      {basket?.items.map(line => (
-        <li key={line.variantId} className="flex flex-wrap items-center gap-3 border-b pb-2">
-          <span>{line.productName} · {line.quantity} · {price(line.lineAmount)}</span>
-          {line.issue && <span>این قلم نیاز به بررسی دارد.</span>}
-          {!checkout && <>
-            <button disabled={locked || line.quantity >= 99} onClick={() => run(async () => setBasket(await commerce('', { action: 'replace', productId: String(line.productId), variantId: String(line.variantId), quantity: line.quantity + 1 })))}>افزایش</button>
-            <button disabled={locked || line.quantity <= 1} onClick={() => run(async () => setBasket(await commerce('', { action: 'replace', productId: String(line.productId), variantId: String(line.variantId), quantity: line.quantity - 1 })))}>کاهش</button>
-            <button disabled={locked} onClick={() => run(async () => setBasket(await commerce('', { action: 'remove', variantId: String(line.variantId) })))}>حذف</button>
-          </>}
-        </li>
-      ))}
-    </ul>
-    {!!basket?.items.length && (checkout ? <>
-      <details><summary>افزودن نشانی</summary><AddressForm onSaved={() => {
-        void commerce<{ isSuccess: boolean; data: Address[] }>('?resource=addresses')
-          .then(result => { if (!result.isSuccess || !Array.isArray(result.data)) throw new Error('address'); setAddresses(result.data); })
-          .catch(fail);
-      }} /></details>
-      {addresses.length === 0 ? <p>برای ثبت سفارش به نشانی ثبت‌شده نیاز است.</p> : <>
-        <label className="block">نشانی <select disabled={locked} value={address} onChange={event => { setAddress(event.target.value); setQuote(undefined); }}>
-          <option value="">انتخاب نشانی</option>
-          {addresses.map(item => <option key={item.id} value={String(item.id)}>{item.fullName} · {item.fullAddress}</option>)}
-        </select></label>
-        <label className="block">روش تحویل <select disabled={locked} value={method} onChange={event => { setMethod(Number(event.target.value)); setQuote(undefined); }}>
-          <option value={1}>ارسال</option><option value={2}>دریافت حضوری</option>
-        </select></label>
-        <button className="underline" disabled={locked || !address} onClick={() => run(async () => {
-          const result = await commerce<Basket>('?' + new URLSearchParams({ address, method: String(method) }));
-          setQuote(result);
-          setBasket(result);
-          if (!result.quoteToken || result.issue) setError('برای این سبد و روش تحویل برآورد قابل ثبت صادر نشد.');
-        })}>محاسبهٔ مبلغ نهایی</button>
-        {quote?.quoteToken && !quote.issue && <div>
-          <p>مبلغ نهایی {price(quote.totalAmount)}</p>
-          <button disabled={locked} className="rounded-lg bg-[#a33e3c] px-4 py-2 text-white" onClick={() => run(async () => {
-            setReceipt(await commerce('', { action: 'submit', address, method, quoteToken: quote.quoteToken }));
-          })}>ثبت سفارش</button>
-        </div>}
-      </>}
-    </> : <>
-      <p>جمع سبد {price(basket.totalAmount)}</p>
-      <Link href="/checkout" className="underline">ادامهٔ خرید</Link>
-    </>)}
-    {!checkout && basket && recommendations.map(collection => {
-      const products = collection.products.filter(product => product.live?.available);
-      if (!products.length) return null;
-      return <section key={collection.slug} className="border-t border-gray-100 pt-4" aria-label={collection.title}>
-        <h2 className="mb-3 text-lg font-bold">{collection.title}</h2>
-        <div className="flex gap-3 overflow-x-auto pb-2">
-          {products.map(product => <div key={product.id} className="flex w-44 shrink-0 flex-col gap-2 sm:w-52">
-            <ProductCard p={product} />
-            {product.simpleCartVariantId ? <button type="button" disabled={locked} className="rounded-lg border border-[#a33e3c] px-3 py-2 text-sm font-bold text-[#a33e3c] disabled:opacity-50" onClick={() => run(async () => {
-              setBasket(await commerce('', { action: 'add', productId: String(product.id), variantId: product.simpleCartVariantId, quantity: 1 }));
-              setAdded(product.name);
-            })}>افزودن به سبد</button> : <Link className="px-3 py-2 text-center text-sm text-[#a33e3c] underline" href={productHref(product, product.collectionVariantId)}>انتخاب تنوع</Link>}
-          </div>)}
+  return <>
+    <ol aria-label="مراحل ثبت سفارش" className="mx-auto mb-6 flex max-w-xl justify-between gap-3">
+      {['سبد خرید', 'اطلاعات ارسال', 'روش ارسال', 'پرداخت و ثبت'].map((label, index) => {
+        const number = index + 1;
+        return <li key={label} aria-current={number === step ? 'step' : undefined} className="flex flex-1 flex-col items-center gap-2 text-center text-[11px] font-bold">
+          <span className={`grid size-9 place-items-center rounded-full border ${number < step ? 'border-emerald-500 bg-emerald-500 text-white' : number === step ? 'border-[#e06d69] bg-[#e06d69] text-white' : 'border-gray-200 bg-white text-gray-500'}`}>{number < step ? '✓' : toFa(number)}</span>{label}
+        </li>;
+      })}
+    </ol>
+    {error && <p role="alert" className="mb-3 rounded-xl bg-white p-3 text-sm text-[#a33e3c]">{error}</p>}
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="space-y-4 rounded-2xl bg-white p-5">
+        {step === 2 && <>
+          <h2 className="flex items-center gap-2 font-black"><Pin className="size-4 text-[#a33e3c]" /> اطلاعات ارسال</h2>
+          {addresses.length > 0 && <label className="block text-xs font-bold">نشانی
+            <select className="mt-2 block w-full rounded-xl border border-gray-200 bg-gray-50 p-3" disabled={locked} value={address} onChange={event => setAddress(event.target.value)}>
+              <option value="">انتخاب نشانی</option>
+              {addresses.map(item => <option key={item.id} value={String(item.id)}>{item.fullName} · {item.fullAddress}</option>)}
+            </select>
+          </label>}
+          <details open={addresses.length === 0 || undefined}><summary className="cursor-pointer text-sm font-bold">افزودن نشانی</summary>
+            <AddressForm onSaved={() => { void readAddresses().then(setAddresses).catch(fail); }} />
+          </details>
+        </>}
+        {step === 3 && <>
+          <h2 className="flex items-center gap-2 font-black"><Truck className="size-4 text-[#a33e3c]" /> روش ارسال</h2>
+          <div className="grid gap-2 sm:grid-cols-2">{[{ id: 1, title: 'ارسال', Icon: Truck }, { id: 2, title: 'دریافت حضوری', Icon: Pin }].map(({ id, title, Icon }) =>
+            <label key={id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm font-bold ${method === id ? 'border-[#e06d69] bg-[#fbefef]' : 'border-gray-200'}`}>
+              <input type="radio" name="delivery" checked={method === id} disabled={locked} className="accent-[#e06d69]" onChange={() => { setMethod(id); setQuote(undefined); }} />
+              <Icon className="size-4 text-[#a33e3c]" />{title}
+            </label>)}</div>
+        </>}
+        {step === 4 && <>
+          <h2 className="flex items-center gap-2 font-black"><Lock className="size-4 text-[#a33e3c]" /> پرداخت و ثبت</h2>
+          <p className="rounded-xl border border-[#e06d69] bg-[#fbefef] p-4 text-sm">مبلغ نهایی از سرور تأیید شده است. وضعیت پرداخت پس از ثبت در صفحهٔ سفارش نمایش داده می‌شود.</p>
+          <Link href="/policies" className="text-xs text-gray-600 underline">شرایط مرجوعی کالا</Link>
+        </>}
+        <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+          {step > 2 ? <button className="text-xs text-gray-600 underline" type="button" disabled={locked} onClick={() => { setStep(step - 1); setQuote(undefined); }}>بازگشت</button>
+            : <Link className="text-xs text-gray-600 underline" href="/cart">بازگشت به سبد</Link>}
+          <button type="button" className={primary} disabled={locked || !address || (step === 4 && !quote?.quoteToken)} onClick={advance}>{step === 2 ? 'ادامه به روش ارسال' : step === 3 ? 'محاسبهٔ مبلغ نهایی' : 'ثبت سفارش'}</button>
         </div>
-      </section>;
-    })}
-    {added && <p role="status" className="text-sm text-green-700">{added} به سبد اضافه شد.</p>}
-  </section>;
+      </section>
+      <aside className="space-y-3 rounded-2xl bg-white p-4 lg:self-start" aria-label="خلاصهٔ سفارش">
+        <div className="flex justify-between gap-2"><h2 className="text-sm font-black">سفارش شما</h2><Link href="/cart" className="text-xs text-[#a33e3c]">بازگشت به سبد</Link></div>
+        {basket.items.map(item => {
+          const image = guestCart.lines.find(line => line.variantId === String(item.variantId))?.image;
+          return <div key={item.variantId} className="flex items-center gap-2 border-b border-gray-100 pb-2 text-xs">
+            {image && <img src={image} alt="" className="size-12 rounded-lg object-cover" />}
+            <div className="flex-1"><strong>{item.productName}</strong><p className="text-gray-500">تعداد {toFa(item.quantity)}{item.issue && ' · نیاز به بررسی'}</p></div><span>{price(item.lineAmount)}</span>
+          </div>;
+        })}
+        <dl className="space-y-2 text-xs">
+          <div className="flex justify-between"><dt>قیمت کالاها</dt><dd>{price(basket.subtotal)}</dd></div>
+          <div className="flex justify-between"><dt>تخفیف کالاها</dt><dd className="text-emerald-700">{price(basket.discount)}</dd></div>
+          <div className="flex justify-between"><dt>هزینه ارسال</dt><dd>{quote ? 'در مبلغ نهایی لحاظ شده' : 'محاسبه در مرحله بعد'}</dd></div>
+          <div className="flex justify-between border-t border-gray-100 pt-3 font-black"><dt>مبلغ قابل پرداخت</dt><dd className="text-[#a33e3c]">{quote ? price(quote.totalAmount) : 'پس از محاسبه'}</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </>;
 }

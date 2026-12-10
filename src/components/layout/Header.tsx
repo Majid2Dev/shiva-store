@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { LOGOS, STORE_NAME } from '@/lib/brand';
+import { CartContents, CartSummary } from '@/components/cart/CartView';
+import { useGuestCart } from '@/components/cart/GuestCart';
 import { useShop } from '@/components/cart/ShopProvider';
 import { AuthModal } from '@/components/account/AuthModal';
 import { PRODUCTS, type Product } from '@/lib/catalog/preview';
@@ -33,7 +35,9 @@ export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const categoryPage = pathname === "/category" || pathname?.startsWith("/category/");
-  const { items, count, total, remove, setQty } = useShop();
+  const { items, count: previewCount, total, remove, setQty } = useShop();
+  const guestCart = useGuestCart();
+  const count = process.env.NEXT_PUBLIC_STATIC_PREVIEW === "1" ? previewCount : guestCart.lines.reduce((sum, line) => sum + line.quantity, 0);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -272,8 +276,7 @@ export default function Header() {
             <div className="relative hidden md:block">
               <button
                 onClick={() => {
-                  if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1') setCartOpen((v) => !v);
-                  else window.location.assign((process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/cart/');
+                  setCartOpen(value => !value);
                   setSearchOpen(false);
                 }}
                 className="relative flex shrink-0 flex-col items-center gap-1 text-[#e06d69] transition-colors"
@@ -306,6 +309,7 @@ export default function Header() {
                     </button>
                   </div>
 
+                  {preview ? <>
                   <div className="max-h-96 overflow-y-auto thin-scroll">
                     {items.map((item) => (
                       <div key={item.id + item.size} className="flex gap-3 border-b border-gray-50 p-4 transition-colors hover:bg-gray-50/50">
@@ -369,13 +373,17 @@ export default function Header() {
                       </Link>
                     </div>
                   )}
+                  </> : <>
+                    <CartContents compact onNavigate={() => setCartOpen(false)} />
+                    {count > 0 && <CartSummary compact onNavigate={() => setCartOpen(false)} />}
+                  </>}
                 </div>
               )}
             </div>
 
             {/* سبد موبایل */}
             <button
-              onClick={() => setMobileCart(true)}
+              onClick={() => { if (preview) setMobileCart(true); else router.push("/cart"); }}
               className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#e06d69] transition-colors hover:bg-[#f1f1f4] md:hidden"
               aria-label="سبد خرید"
             >

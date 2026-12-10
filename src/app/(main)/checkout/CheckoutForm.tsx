@@ -56,7 +56,7 @@ export function CheckoutForm({ recommendations, preview }: { recommendations: Co
   if (!preview) return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 pb-16">
       <h1 className="text-xl font-black">نهایی‌کردن خرید</h1>
-      <LiveCheckout checkout />
+      <LiveCheckout />
       <Link href="/products" className="inline-block text-sm font-bold text-[#a33e3c]">بازگشت به محصولات</Link>
       {suggestions}
     </div>

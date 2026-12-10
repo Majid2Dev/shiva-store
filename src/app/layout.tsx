@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { siteUrl } from '@/lib/seo';
 import { LOGOS, STORE_NAME } from '@/lib/brand';
+import { GuestCartProvider } from '@/components/cart/GuestCart';
 import { ShopProvider } from '@/components/cart/ShopProvider';
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `@font-face{font-family:'Lahzeh';src:url('${BASE_PATH}/fonts/Lahzeh-FaNumVF.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}`,
           }}
         />
-        <ShopProvider>{children}</ShopProvider>
+        <ShopProvider><GuestCartProvider>{children}</GuestCartProvider></ShopProvider>
       </body>
     </html>
   );
