@@ -3,27 +3,17 @@ import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
-import { Bag, Bell, ChevronLeft, Heart, Home, Phone, Pin, User, Wallet } from '@/components/Icons';
+import { Bag, Bell, ChevronLeft, Phone, Pin, User, Wallet } from '@/components/Icons';
 import { CustomerAddresses } from '@/components/storefront/LiveCheckout';
 import { ProductCard } from '@/components/storefront/cards';
 import { listHomeProductRows } from '@/lib/catalog/home-products';
 import { customerOrderHref, isOrder, orderReference } from '@/lib/customer-orders';
 import { formatRetailToman, toFa } from '@/lib/format';
 import { publicUrl } from '@/lib/seo';
-import { AccountLogout, AccountWishlist, ProfileForm } from './AccountTools';
+import { DashboardButton, DashboardTabs } from './DashboardTabs';
+import { AccountWishlist, ProfileForm } from './AccountTools';
 
 export const metadata = { title: 'داشبورد مشتری', robots: { index: false, follow: true } };
-
-const sections = [
-  { href: '#overview', label: 'داشبورد', Icon: Home },
-  { href: '/dashboard/orders', label: 'سفارش‌های من', Icon: Bag },
-  { href: '#transactions', label: 'تراکنش‌ها', Icon: Wallet },
-  { href: '#addresses', label: 'آدرس‌ها', Icon: Pin },
-  { href: '#wishlist', label: 'علاقه‌مندی‌ها', Icon: Heart },
-  { href: '/contact', label: 'پشتیبانی', Icon: Phone },
-  { href: '#updates', label: 'اعلان‌ها', Icon: Bell },
-  { href: '#profile', label: 'پروفایل', Icon: User },
-];
 
 type Address = { id: string | number; fullName: string; fullAddress: string };
 const box = 'scroll-mt-44 rounded-2xl border border-gray-100 bg-white p-4';
@@ -71,7 +61,47 @@ export default async function DashboardPage() {
   const recent = orders?.slice(0, 3) ?? [];
   const profileFields = { firstName: field('firstName'), lastName: field('lastName'), email: field('email'), nationalCode: field('nationalCode'), phoneNumber: field('phoneNumber') };
 
-  return <div id="overview" className="mx-auto max-w-7xl space-y-4 px-4 pb-10">
+  const ordersPanel = (summary: boolean) => {
+    const rows = summary ? recent : orders ?? [];
+    return <section className={box}>
+      <div className="mb-3 flex justify-between gap-2">
+        <h2 className="font-bold">{summary ? 'آخرین سفارش‌ها' : 'سفارش‌های من'}</h2>
+        {summary ? <DashboardButton section="orders" className="text-xs font-bold text-[#a33e3c]">مشاهدهٔ همه</DashboardButton>
+          : <Link href="/dashboard/orders" className="text-xs font-bold text-[#a33e3c]">جست‌وجو با کد رهگیری</Link>}
+      </div>
+      {!rows.length && <p className="text-xs text-gray-600">{orders ? 'هنوز سفارشی ثبت نشده است.' : 'دریافت سفارش‌ها ممکن نشد.'}</p>}
+      {rows.map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex items-center gap-2 border-t border-gray-100 py-2 text-xs">
+        <Bag className="size-7 shrink-0 rounded-lg bg-[#fbefef] p-1.5 text-[#a33e3c]" />
+        <span className="flex-1"><bdi className="font-bold">{orderReference(order)}</bdi><span className="block text-gray-600">{order.createdAt}</span></span>
+        <span className="text-left"><span className="block font-bold text-[#a33e3c]">{order.status}</span>{amount(order)}</span>
+      </Link>)}
+    </section>;
+  };
+
+  const transactionsPanel = (summary: boolean) => <section className={box}>
+    <div className="mb-3 flex justify-between gap-2">
+      <h2 className="font-bold">{summary ? 'پرداخت‌های اخیر' : 'تراکنش‌های سفارش'}</h2>
+      {summary && <DashboardButton section="transactions" className="text-xs font-bold text-[#a33e3c]">مشاهدهٔ همه</DashboardButton>}
+    </div>
+    {!paid.length && <p className="text-xs text-gray-600">{orders ? 'هنوز پرداخت تأییدشده‌ای ثبت نشده است.' : 'دریافت وضعیت پرداخت ممکن نشد.'}</p>}
+    {(summary ? paid.slice(0, 3) : paid).map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex justify-between gap-2 border-t border-gray-100 py-3 text-xs">
+      <bdi>{orderReference(order)}</bdi><strong className="text-emerald-700">{amount(order)}</strong>
+    </Link>)}
+  </section>;
+
+  const updatesPanel = (summary: boolean) => {
+    const rows = summary ? recent : orders ?? [];
+    return <section className={box}>
+      <div className="mb-3 flex justify-between gap-2"><h2 className="font-bold">آخرین وضعیت سفارش‌ها</h2>
+        {summary && <DashboardButton section="updates" className="text-xs font-bold text-[#a33e3c]">مشاهدهٔ همه</DashboardButton>}</div>
+      {!rows.length && <p className="text-xs text-gray-600">به‌روزرسانی‌ای برای نمایش وجود ندارد.</p>}
+      {rows.map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex items-center gap-2 border-t border-gray-100 py-3 text-xs">
+        <Bell className="size-4 text-[#a33e3c]" /><bdi className="font-bold">{orderReference(order)}</bdi><span>{order.status} · {order.paymentStatus}</span>
+      </Link>)}
+    </section>;
+  };
+
+  return <div className="mx-auto max-w-7xl space-y-4 px-4 pb-10">
     <nav aria-label="مسیر صفحه" className="flex items-center gap-2 text-xs text-gray-500"><Link href="/">خانه</Link><ChevronLeft className="size-3" /> داشبورد کاربری</nav>
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-l from-[#e06d69] to-[#bc3953] p-5 text-white md:p-7">
       <div><h1 className="text-xl font-black">{name ? 'سلام ' + name + ' جان' : 'سلام، به فروشگاه لیو خوش آمدید'}</h1>
@@ -79,72 +109,44 @@ export default async function DashboardPage() {
       <Link href="/products" className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#a33e3c]">مشاهدهٔ فروشگاه</Link>
     </div>
 
-    <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="space-y-3">
-        <div className={box}>
+    <DashboardTabs identity={<div className={box}>
           <div className="flex items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#a33e3c] text-lg font-black text-white">{name ? Array.from(name)[0] : <User className="size-5" />}</span>
             <div className="min-w-0"><p className="truncate text-sm font-bold">{name || 'حساب من'}</p><p className="mt-1 text-xs text-gray-600"><bdi>{field('phoneNumber') || field('userName')}</bdi></p></div></div>
           <div className="mt-3 flex justify-around border-t border-gray-100 pt-3 text-center text-xs">
-            <Link href="/dashboard/orders"><strong className="block">{orders ? toFa(orders.length) : '—'}</strong>سفارش</Link>
-            <Link href="#addresses"><strong className="block">{addresses ? toFa(addresses.length) : '—'}</strong>نشانی</Link>
+            <DashboardButton section="orders"><strong className="block">{orders ? toFa(orders.length) : '—'}</strong>سفارش</DashboardButton>
+            <DashboardButton section="addresses"><strong className="block">{addresses ? toFa(addresses.length) : '—'}</strong>نشانی</DashboardButton>
           </div>
-        </div>
-        <nav aria-label="منوی حساب مشتری" className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-2 sm:grid-cols-4 lg:grid-cols-1">
-          {sections.map(({ href, label, Icon }) => <Link key={href} href={href} className={`flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold ${href === '#overview' ? 'bg-[#a33e3c] text-white' : 'text-gray-700 hover:bg-[#fbefef]'}`}>
-            <Icon className="size-4" aria-hidden="true" />{label}<ChevronLeft className="ms-auto size-3" aria-hidden="true" />
-          </Link>)}
-          <AccountLogout />
-        </nav>
-      </aside>
-
-      <div className="space-y-4">
+        </div>} panels={{
+      overview: <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[
-            { Icon: Pin, label: 'نشانی‌های ثبت‌شده', value: addresses?.length, href: '#addresses' },
-            { Icon: Bag, label: 'سفارش‌های من', value: orders?.length, href: '/dashboard/orders' },
-            { Icon: Wallet, label: 'سفارش‌های پرداخت‌شده', value: orders ? paid.length : undefined, href: '#transactions' },
-            { Icon: User, label: 'اطلاعات حساب', value: name ? 'مشاهده و ویرایش' : 'تکمیل پروفایل', href: '#profile' },
-          ].map(({ Icon, label, value, href }) => <Link key={label} href={href} className={box + ' block hover:border-[#e06d69]'}>
+            { Icon: Pin, label: 'نشانی‌های ثبت‌شده', value: addresses?.length, section: 'addresses' as const },
+            { Icon: Bag, label: 'سفارش‌های من', value: orders?.length, section: 'orders' as const },
+            { Icon: Wallet, label: 'سفارش‌های پرداخت‌شده', value: orders ? paid.length : undefined, section: 'transactions' as const },
+            { Icon: User, label: 'اطلاعات حساب', value: name ? 'مشاهده و ویرایش' : 'تکمیل پروفایل', section: 'profile' as const },
+          ].map(({ Icon, label, value, section }) => <DashboardButton key={label} section={section} className={box + ' block text-right hover:border-[#e06d69]'}>
             <Icon className="mb-2 size-7 rounded-lg bg-[#fbefef] p-1.5 text-[#a33e3c]" />
             <strong className="block text-sm">{typeof value === 'number' ? toFa(value) : value ?? '—'}</strong><span className="text-xs text-gray-600">{label}</span>
-          </Link>)}
+          </DashboardButton>)}
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <section className={box}>
-            <div className="mb-3 flex justify-between gap-2"><h2 className="font-bold">آخرین سفارش‌ها</h2><Link href="/dashboard/orders" className="text-xs font-bold text-[#a33e3c]">مشاهدهٔ همه</Link></div>
-            {!recent.length && <p className="text-xs text-gray-600">{orders ? 'هنوز سفارشی ثبت نشده است.' : 'دریافت سفارش‌ها ممکن نشد.'}</p>}
-            {recent.map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex items-center gap-2 border-t border-gray-100 py-2 text-xs">
-              <Bag className="size-7 shrink-0 rounded-lg bg-[#fbefef] p-1.5 text-[#a33e3c]" /><span className="flex-1"><bdi className="font-bold">{orderReference(order)}</bdi><span className="block text-gray-600">{order.createdAt}</span></span>
-              <span className="text-left"><span className="block font-bold text-[#a33e3c]">{order.status}</span>{amount(order)}</span>
-            </Link>)}
-          </section>
-          <section id="transactions" className={box}>
-            <h2 className="mb-3 font-bold">پرداخت‌های اخیر</h2>
-            {!paid.length && <p className="text-xs text-gray-600">{orders ? 'هنوز پرداخت تأییدشده‌ای ثبت نشده است.' : 'دریافت وضعیت پرداخت ممکن نشد.'}</p>}
-            {paid.slice(0, 3).map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex justify-between gap-2 border-t border-gray-100 py-3 text-xs">
-              <bdi>{orderReference(order)}</bdi><strong className="text-emerald-700">{amount(order)}</strong>
-            </Link>)}
-          </section>
+          {ordersPanel(true)}
+          {transactionsPanel(true)}
         </div>
-
-        <section id="updates" className={box}>
-          <h2 className="mb-3 font-bold">آخرین وضعیت سفارش‌ها</h2>
-          {!recent.length && <p className="text-xs text-gray-600">به‌روزرسانی‌ای برای نمایش وجود ندارد.</p>}
-          {recent.map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex items-center gap-2 border-t border-gray-100 py-3 text-xs">
-            <Bell className="size-4 text-[#a33e3c]" /><bdi className="font-bold">{orderReference(order)}</bdi><span>{order.status} · {order.paymentStatus}</span>
-          </Link>)}
-        </section>
-
+        {updatesPanel(true)}
         <Suspense fallback={<p role="status" className={box}>در حال دریافت پیشنهادهای فروشگاه…</p>}><Recommendations /></Suspense>
-
-        <section id="addresses" className={box}>
+      </div>,
+      orders: ordersPanel(false),
+      transactions: transactionsPanel(false),
+      updates: updatesPanel(false),
+      addresses: <section className={box}>
           {!addresses && <p role="alert" className="mb-2 text-xs text-[#a33e3c]">دریافت نشانی‌ها ممکن نشد.</p>}
           <CustomerAddresses initial={addresses ?? []} />
-        </section>
-        <section id="wishlist" className={box}><h2 className="mb-3 font-bold">علاقه‌مندی‌ها</h2><AccountWishlist /></section>
-        <section id="profile" className={box}><h2 className="mb-3 font-bold">اطلاعات پروفایل</h2><ProfileForm {...profileFields} /></section>
-      </div>
-    </div>
+        </section>,
+      wishlist: <section className={box}><h2 className="mb-3 font-bold">علاقه‌مندی‌ها</h2><AccountWishlist /></section>,
+      profile: <section className={box}><h2 className="mb-3 font-bold">اطلاعات پروفایل</h2><ProfileForm {...profileFields} /></section>,
+      support: <section className={box}><h2 className="mb-3 flex items-center gap-2 font-bold"><Phone className="size-4 text-[#a33e3c]" />پشتیبانی</h2><p className="text-sm text-gray-600">برای سوال‌های مربوط به خرید و سفارش با پشتیبانی فروشگاه در تماس باشید.</p><div className="mt-4 flex flex-wrap gap-3 text-xs font-bold text-[#a33e3c]"><Link href="/contact">تماس با ما</Link><Link href="/faq">سوالات متداول</Link></div></section>,
+    }} />
   </div>;
 }
