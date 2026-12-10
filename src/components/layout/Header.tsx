@@ -42,7 +42,6 @@ export default function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [menu, setMenu] = useState<string | null>(null);
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [drawerSub, setDrawerSub] = useState<number | null>(0);
@@ -426,21 +425,23 @@ export default function Header() {
 
             {!categoryMenu.length && <li><Link href={categoryHref()} className="transition-colors hover:text-[#e06d69]">دسته‌بندی‌ها</Link></li>}
             {categoryMenu.map((m) => (
-              <li key={m.id} className="relative" onMouseEnter={() => setMenu(m.id)} onMouseLeave={() => setMenu(null)}>
+              <li key={m.id} className="group/category relative">
                 <Link href={m.href} className="flex items-center gap-1 transition-colors hover:text-[#e06d69]">
                   {m.name}
                   {m.items.length > 0 && <ChevronDown className="h-3 w-3 text-gray-400" />}
                 </Link>
-                {menu === m.id && m.items.length > 0 && (
-                  <ul className="absolute right-0 top-full z-40 mt-3 w-48 rounded-xl border border-gray-100 bg-white py-2 text-sm text-gray-600 shadow-xl">
-                    {m.items.map((item) => (
-                      <li key={item.id}>
-                        <Link href={item.href} className="block px-4 py-2 transition-colors hover:bg-[#e06d69]/5 hover:text-[#e06d69]">
-                          {item.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                {m.items.length > 0 && (
+                  <div className="absolute right-0 top-full z-40 hidden w-48 pt-3 group-hover/category:block group-focus-within/category:block">
+                    <ul className="rounded-xl border border-gray-100 bg-white py-2 text-sm text-gray-600 shadow-xl">
+                      {m.items.map((item) => (
+                        <li key={item.id}>
+                          <Link href={item.href} className="block px-4 py-2 transition-colors hover:bg-[#e06d69]/5 hover:text-[#e06d69]">
+                            {item.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </li>
             ))}

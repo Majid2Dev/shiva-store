@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useGuestCart } from '@/components/cart/GuestCart';
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle, Lock, Pin, Truck } from '@/components/Icons';
+import { CheckCircle, Lock, Pin, Shield, Truck, Wallet } from '@/components/Icons';
 import { commerce } from '@/lib/commerce-client';
 import { formatRetailToman, toFa } from '@/lib/format';
 
@@ -80,6 +80,10 @@ export function CustomerAddresses({ initial }: { initial: Address[] }) {
     }} /></details>
   </section>;
 }
+
+const choice = "flex w-full items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 text-right transition-colors";
+const selectedChoice = "border-[#e06d69] bg-[#fbefef]";
+const choiceIcon = "grid size-9 shrink-0 place-items-center rounded-lg bg-[#f1f1f4] text-gray-500";
 
 const primary = "inline-block rounded-xl bg-[#e06d69] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50";
 
@@ -188,12 +192,22 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
       <section className="space-y-4 rounded-2xl bg-white p-5">
         {step === 2 && <>
           <h2 className="flex items-center gap-2 font-black"><Pin className="size-4 text-[#a33e3c]" /> اطلاعات ارسال</h2>
-          {addresses.length > 0 && <label className="block text-xs font-bold">نشانی
-            <select className={addressControl + " mt-2 block"} disabled={locked} value={address} onChange={event => setAddress(event.target.value)}>
-              <option value="">انتخاب نشانی</option>
-              {addresses.map(item => <option key={item.id} value={String(item.id)}>{item.fullName} · {item.fullAddress}</option>)}
-            </select>
-          </label>}
+          {addresses.length > 0 && <fieldset className="space-y-2" disabled={locked}>
+            <legend className="mb-2 text-xs font-bold text-gray-600">نشانی تحویل</legend>
+            {addresses.map(item => {
+              const id = String(item.id);
+              const active = address === id;
+              return <label key={id} className={choice + ' cursor-pointer hover:border-[#e06d69]' + (active ? ' ' + selectedChoice : '')}>
+                <span className={choiceIcon + (active ? ' !bg-[#e06d69] !text-white' : '')}><Pin className="size-4" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-gray-800">{item.fullName}</span>
+                  <span className="mt-1 block break-words text-xs text-gray-600">{item.fullAddress}</span>
+                </span>
+                <input type="radio" name="delivery-address" value={id} checked={active}
+                  onChange={() => { setAddress(id); setQuote(undefined); }} className="size-4 shrink-0 accent-[#e06d69]" />
+              </label>;
+            })}
+          </fieldset>}
           <details open={addresses.length === 0 || undefined}><summary className="cursor-pointer text-sm font-bold">افزودن نشانی</summary>
             <AddressForm onSaved={() => { void readAddresses().then(setAddresses).catch(fail); }} />
           </details>
@@ -207,9 +221,30 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
             </label>)}</div>
         </>}
         {step === 4 && <>
-          <h2 className="flex items-center gap-2 font-black"><Lock className="size-4 text-[#a33e3c]" /> پرداخت و ثبت</h2>
-          <p className="rounded-xl border border-[#e06d69] bg-[#fbefef] p-4 text-sm">مبلغ نهایی از سرور تأیید شده است. وضعیت پرداخت پس از ثبت در صفحهٔ سفارش نمایش داده می‌شود.</p>
-          <Link href="/policies" className="text-xs text-gray-600 underline">شرایط مرجوعی کالا</Link>
+          <h2 className="flex items-center gap-2 font-black"><Lock className="size-4 text-[#a33e3c]" /> روش پرداخت</h2>
+          <fieldset className="space-y-2" aria-label="روش پرداخت">
+            <label className={choice + ' ' + selectedChoice}>
+              <span className={choiceIcon + ' !bg-[#e06d69] !text-white'}><Lock className="size-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold">ثبت سفارش</span>
+                <span className="mt-1 block text-xs text-gray-600">وضعیت پرداخت در صفحهٔ پیگیری سفارش نمایش داده می‌شود.</span>
+              </span>
+              <input type="radio" name="payment" value="register" defaultChecked className="size-4 shrink-0 accent-[#e06d69]" />
+            </label>
+            {[
+              { label: 'پرداخت آنلاین با درگاه شاپرک', Icon: Lock },
+              { label: 'پرداخت با کیف پول فروشگاه لیو', Icon: Wallet },
+              { label: 'پرداخت در محل', Icon: Pin },
+            ].map(({ label, Icon }) => <label key={label} className={choice + ' cursor-not-allowed text-gray-500'}>
+              <span className={choiceIcon}><Icon className="size-4" aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold">{label}</span>
+                <span className="mt-1 block text-xs">فعلاً در دسترس نیست</span>
+              </span>
+              <input type="radio" name="payment" disabled className="size-4 shrink-0" />
+            </label>)}
+          </fieldset>
+          <Link href="/policies" className="inline-flex items-center gap-2 text-xs text-gray-600 underline"><Shield className="size-4 text-emerald-600" aria-hidden="true" /> شرایط مرجوعی کالا</Link>
         </>}
         <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
           {step > 2 ? <button className="text-xs text-gray-600 underline" type="button" disabled={locked} onClick={() => { setStep(step - 1); setQuote(undefined); }}>بازگشت</button>
