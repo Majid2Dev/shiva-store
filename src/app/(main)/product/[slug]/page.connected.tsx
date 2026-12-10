@@ -2,40 +2,45 @@ import type {} from 'react/canary';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { readProduct, readProductBySlug } from '@/lib/catalog/live';
+import { productHref } from '@/lib/product-href';
+import { categoryHref } from '@/lib/categories';
+import { getCategories } from '@/lib/categories-server';
 import { publicUrl } from '@/lib/seo';
 import { ProductDetail } from '@/components/storefront/ProductDetail';
 
 export const dynamic = 'force-dynamic';
 
-const loadProduct = cache(async (slug: string) => {
+const loadProduct = cache(async (slug: string, name?: string) => {
+  if (name !== undefined) return readProduct(slug).catch(() => undefined);
   const numeric = /^[1-9][0-9]*$/.test(slug);
   const detail = await readProductBySlug(slug).catch(() => undefined);
   return !detail && numeric ? readProduct(slug).catch(() => undefined) : detail;
 });
 
-const productUrl = (slug: string) => '/product/' + encodeURIComponent(slug) + '/';
+type ProductParams = Promise<{ slug: string; name?: string }>;
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const detail = await loadProduct((await params).slug);
+export async function generateMetadata({ params }: { params: ProductParams }) {
+  const { slug, name } = await params;
+  const detail = await loadProduct(slug, name);
   if (!detail) return { title: 'محصول', robots: { index: false, follow: true } };
   const { product } = detail;
   const description = product.desc.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 155)
     || [product.name, product.cat].filter(Boolean).join('، ');
-  const canonical = productUrl(product.slug);
+  const canonical = productHref(product);
   return { title: product.name, description, alternates: { canonical },
     openGraph: { title: product.name, description, url: canonical, images: [product.img] } };
 }
 
-export default async function ProductPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ variantId?: string | string[] }> }) {
-  const { slug } = await params;
-  const detail = await loadProduct(slug);
+export default async function ProductPage({ params, searchParams }: { params: ProductParams; searchParams: Promise<{ variantId?: string | string[] }> }) {
+  const { slug, name } = await params;
+  const [detail, categories] = await Promise.all([loadProduct(slug, name), getCategories().catch(() => [])]);
   if (detail === null) notFound();
   if (!detail) return <p role="alert" className="mx-auto max-w-7xl p-8">دریافت جزئیات محصول ممکن نشد.</p>;
   const { variantId } = await searchParams;
   const initialVariantId = typeof variantId === 'string' ? variantId : undefined;
   const { product } = detail;
-  const href = productUrl(product.slug);
-  if (product.slug !== slug) permanentRedirect(href + (initialVariantId ? '?' + new URLSearchParams({ variantId: initialVariantId }) : ''));
+  const href = productHref(product);
+  if (String(product.id) !== slug || product.slug !== name) permanentRedirect(productHref(product, initialVariantId));
   const selected = detail.variants.find(item => item.id === initialVariantId)
     ?? (detail.variants.length === 1 ? detail.variants[0] : undefined);
   const live = selected?.product.live;
@@ -58,6 +63,6 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-    <ProductDetail key={slug + ':' + (initialVariantId ?? '')} p={product} catalog={detail} initialVariantId={initialVariantId} />
+    <ProductDetail key={slug + ':' + (initialVariantId ?? '')} p={product} catalog={{ ...detail, categoryPath: categoryHref(detail.categorySlug, categories) }} initialVariantId={initialVariantId} />
   </>;
 }

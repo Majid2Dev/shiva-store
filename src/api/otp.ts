@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
 import { normalizeDigits } from '@/lib/normalize-digits';
+import { siteUrl } from '@/lib/seo';
 
 const requestPath = '/v1/Authentication/LoginWithOtp';
 const verifyPath = '/v1/Authentication/VerficationOtp';
@@ -16,8 +17,9 @@ function isObject(value: unknown): value is Record<string, unknown> {
 export async function POST(request: Request) {
   const target = new URL(request.url);
   const configuredOrigin = process.env.LEEO_SITE_URL?.trim();
+  const publicOrigin = configuredOrigin && URL.canParse(configuredOrigin) ? new URL(configuredOrigin).origin : siteUrl.origin;
   const origin = request.headers.get('origin');
-  if (!origin || (origin !== target.origin && (!configuredOrigin || !URL.canParse(configuredOrigin) || origin !== new URL(configuredOrigin).origin))) {
+  if (!origin || (origin !== target.origin && origin !== publicOrigin)) {
     return json({ message: 'درخواست نامعتبر است.' }, 403);
   }
 

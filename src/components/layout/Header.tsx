@@ -9,6 +9,7 @@ import { useShop } from '@/components/cart/ShopProvider';
 import { AuthModal } from '@/components/account/AuthModal';
 import { PRODUCTS, type Product } from '@/lib/catalog/preview';
 import { MENU, TRENDING, IMG } from '@/lib/data';
+import { productHref } from '@/lib/product-href';
 import { categoryHref, type StoreCategory } from '@/lib/categories';
 import { faNum, toFa } from '@/lib/format';
 import {
@@ -86,9 +87,9 @@ export default function Header() {
       items: item.items.map(name => ({ id: name, name, href: categoryHref() })),
     }))
     : categories.filter(category => category.parentId === null).map(category => ({
-      id: category.id, name: category.name, href: categoryHref(category.slug),
+      id: category.id, name: category.name, href: categoryHref(category.slug, categories),
       items: categories.filter(child => child.parentId === category.id).map(child => ({
-        id: child.id, name: child.name, href: categoryHref(child.slug),
+        id: child.id, name: child.name, href: categoryHref(child.slug, categories),
       })),
     }));
 
@@ -143,7 +144,7 @@ export default function Header() {
       ) : products.length === 0 ? (
         <p className="py-5 text-center text-sm text-gray-500">محصولی برای «{term}» پیدا نشد.</p>
       ) : products.map(product => (
-        <Link key={product.id} href={'/product/' + encodeURIComponent(product.slug)} onClick={closeSearch}
+        <Link key={product.id} href={productHref(product)} onClick={closeSearch}
           className="group flex items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-[#e06d69]/5">
           <img src={product.img} alt="" className="size-10 shrink-0 rounded-lg bg-[#f1f1f4] object-cover" />
           <span className="min-w-0 flex-1">

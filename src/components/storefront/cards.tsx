@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { productHref } from '@/lib/product-href';
 import { useOfferExpiry } from '@/lib/catalog/use-offer-expiry';
 import { type Product } from '@/lib/catalog/preview';
 import { IMG, type Post } from '@/lib/data';
@@ -30,7 +31,7 @@ export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: b
   const { wishlist, toggleWish } = useShop();
   const liked = wishlist.includes(p.id);
   const expired = useOfferExpiry(p.live?.offerEnd);
-  const href = '/product/' + encodeURIComponent(p.slug) + (p.collectionVariantId ? '/?variantId=' + p.collectionVariantId : '');
+  const href = productHref(p, p.collectionVariantId);
   const badges = p.badges ?? (p.badge ? [p.badge] : []);
   const colors = [...new Map(p.colors.map(color => [color.hex.toLowerCase(), color])).values()];
   const overflow = colors.length > 4 ? colors.length - 3 : 0;
@@ -88,7 +89,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
   const liked = wishlist.includes(p.id);
   const out = p.live ? !p.live.available : p.stock === 0;
   const expired = useOfferExpiry(p.live?.offerEnd);
-  const href = '/product/' + encodeURIComponent(p.slug) + (p.collectionVariantId ? '/?variantId=' + p.collectionVariantId : '');
+  const href = productHref(p, p.collectionVariantId);
   const discountBadge = !expired && p.discount > 0 ? (
     <span className="rounded-full bg-[#a33e3c] px-2.5 py-1 text-[10px] font-bold text-white">٪{toFa(p.discount)} تخفیف</span>
   ) : null;
@@ -213,7 +214,7 @@ export function MarketCard({ p }: { p: Product }) {
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all hover:shadow-lg hover:shadow-gray-200/60">
       <div className="relative overflow-hidden">
-        <Link href={`/product/${p.slug}`}>
+        <Link href={productHref(p)}>
           <img src={p.img} alt={p.name} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         </Link>
         {p.discount > 0 && (
@@ -228,7 +229,7 @@ export function MarketCard({ p }: { p: Product }) {
             <Star className="h-2.5 w-2.5 text-amber-400" />
           </span>
         </div>
-        <Link href={`/product/${p.slug}`} className="mt-1.5 line-clamp-1 text-[13px] font-bold text-gray-800 hover:text-[#e06d69]">
+        <Link href={productHref(p)} className="mt-1.5 line-clamp-1 text-[13px] font-bold text-gray-800 hover:text-[#e06d69]">
           {p.name}
         </Link>
         <div className="mt-1.5 flex items-center gap-2 text-[9px]">
@@ -272,7 +273,7 @@ export function EditorialCard({ p }: { p: Product }) {
   return (
     <div className="group flex flex-col overflow-hidden rounded-3xl bg-white p-3 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60">
       <div className="relative overflow-hidden rounded-2xl">
-        <Link href={`/product/${p.slug}`}>
+        <Link href={productHref(p)}>
           <img src={p.img} alt={p.name} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105" />
         </Link>
         {p.discount > 0 && (
@@ -287,7 +288,7 @@ export function EditorialCard({ p }: { p: Product }) {
             <Star className="h-2.5 w-2.5 text-amber-400" />
           </span>
         </div>
-        <Link href={`/product/${p.slug}`} className="mt-1.5 line-clamp-1 text-sm font-bold text-gray-800 hover:text-[#e06d69]">
+        <Link href={productHref(p)} className="mt-1.5 line-clamp-1 text-sm font-bold text-gray-800 hover:text-[#e06d69]">
           {p.name}
         </Link>
         <div className="mt-1.5 flex items-center justify-between">
@@ -337,7 +338,7 @@ export function EditorialCard({ p }: { p: Product }) {
 export function MiniCard({ p, note }: { p: Product; note?: string }) {
   return (
     <Link
-      href={`/product/${p.slug}`}
+      href={productHref(p)}
       className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-2.5 transition-all hover:-translate-y-0.5 hover:shadow-md"
     >
       <img src={p.img} alt={p.name} className="h-16 w-14 shrink-0 rounded-xl object-cover" />

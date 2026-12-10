@@ -1,5 +1,6 @@
 'use client';
 
+import { productHref } from '@/lib/product-href';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ProductCard } from '@/components/storefront/cards';
@@ -161,7 +162,7 @@ export function LiveCheckout({ checkout = false, recommendations = [] }: { check
             {product.simpleCartVariantId ? <button type="button" disabled={locked} className="rounded-lg border border-[#a33e3c] px-3 py-2 text-sm font-bold text-[#a33e3c] disabled:opacity-50" onClick={() => run(async () => {
               setBasket(await commerce('', { action: 'add', productId: String(product.id), variantId: product.simpleCartVariantId, quantity: 1 }));
               setAdded(product.name);
-            })}>افزودن به سبد</button> : <Link className="px-3 py-2 text-center text-sm text-[#a33e3c] underline" href={'/product/' + encodeURIComponent(product.slug) + '/' + (product.collectionVariantId ? '?' + new URLSearchParams({ variantId: product.collectionVariantId }) : '')}>انتخاب تنوع</Link>}
+            })}>افزودن به سبد</button> : <Link className="px-3 py-2 text-center text-sm text-[#a33e3c] underline" href={productHref(product, product.collectionVariantId)}>انتخاب تنوع</Link>}
           </div>)}
         </div>
       </section>;

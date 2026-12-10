@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { connection } from 'next/server';
+import { categoryHref } from '@/lib/categories';
+import { productHref } from '@/lib/product-href';
 import { getCategories } from '@/lib/categories-server';
 import { listProducts } from '@/lib/catalog/live';
 import { publicUrl } from '@/lib/seo';
@@ -12,9 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getCategories(),
       listProducts(new URLSearchParams({ pageSize: '50' })),
     ]);
-    paths.push(...categories.map(category => '/category/' + encodeURIComponent(category.slug) + '/'));
+    paths.push(...categories.map(category => categoryHref(category.slug, categories)));
     const addProducts = (result: typeof firstPage) => {
-      paths.push(...result.products.map(product => '/product/' + encodeURIComponent(product.slug) + '/'));
+      paths.push(...result.products.map(product => productHref(product)));
     };
     addProducts(firstPage);
     const pageLimit = Math.min(firstPage.totalPages, Math.floor((50000 - paths.length) / 50) + 1);

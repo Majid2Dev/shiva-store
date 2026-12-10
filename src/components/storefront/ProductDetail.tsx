@@ -10,6 +10,7 @@ import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
 import { commerce } from '@/lib/commerce-client';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Countdown, QtyStepper, Stars } from '@/components/ui';
+import { productHref } from '@/lib/product-href';
 import { categoryHref } from '@/lib/categories';
 import { matches, variantAxes, type DetailVariant, type VariantSelection } from '@/lib/catalog/variant-selection';
 import { ProductCard } from '@/components/storefront/cards';
@@ -54,7 +55,7 @@ function DealClock({ end }: { end: number }) {
   </div>;
 }
 
-type Catalog = { variants: DetailVariant[]; categorySlug?: string; productReference?: string; datasheetUrl?: string; specifications: { label: string; value: string }[] };
+type Catalog = { variants: DetailVariant[]; categorySlug?: string; categoryPath?: string; productReference?: string; datasheetUrl?: string; specifications: { label: string; value: string }[] };
 
 export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; catalog?: Catalog; initialVariantId?: string }) {
   const { add, wishlist, toggleWish, notify } = useShop();
@@ -122,7 +123,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
           notify('به سبد اضافه شد');
         } catch (error) {
           if (error instanceof Error && error.message === '401') {
-            const next = '/product/' + encodeURIComponent(p.slug) + '/?' + new URLSearchParams({ variantId: selected.id });
+            const next = productHref(p, selected.id);
             router.push('/authentication/?' + new URLSearchParams({ next }));
           }
           else notify('افزودن به سبد ممکن نشد. قیمت و موجودی را بررسی کنید.');
@@ -157,7 +158,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
         <nav className="mb-3 flex items-center gap-1.5 text-[10px] text-gray-400">
           <Link href="/" className="hover:text-[#e06d69]">خانه</Link>
           <ChevronLeft className="h-3 w-3" />
-          {catalog ? <Link href={categoryHref(catalog.categorySlug)} className="hover:text-[#e06d69]">{p.cat}</Link> : <>
+          {catalog ? <Link href={catalog.categoryPath ?? categoryHref(catalog.categorySlug)} className="hover:text-[#e06d69]">{p.cat}</Link> : <>
             <Link href="/category" className="hover:text-[#e06d69]">زنانه</Link>
             <ChevronLeft className="h-3 w-3" />
             <Link href="/category" className="hover:text-[#e06d69]">مانتو و پالتو</Link>

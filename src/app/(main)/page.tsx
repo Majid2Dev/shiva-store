@@ -75,7 +75,7 @@ async function HomeCategoryRows({ banners }: { banners: HomeBanner[] }) {
     <section key={category.id} className="mx-auto max-w-7xl space-y-3 px-4 py-4" aria-labelledby={'home-category-' + category.id}>
       <div className="flex items-center justify-between gap-3">
         <h2 id={'home-category-' + category.id} className="text-lg font-black md:text-2xl">{category.name}</h2>
-        <Link href={categoryHref(category.slug)} className="flex items-center gap-1 text-xs font-bold text-[#a33e3c]">
+        <Link href={categoryHref(category.slug, categories ?? [])} className="flex items-center gap-1 text-xs font-bold text-[#a33e3c]">
           مشاهده همه <ChevronLeft className="h-4 w-4" />
         </Link>
       </div>

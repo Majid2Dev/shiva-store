@@ -31,7 +31,7 @@ export async function CategoryContent({ slug }: { slug?: string }) {
           <Link href={categoryHref()} className="hover:text-[#e06d69]">دسته‌بندی‌ها</Link>
           <ChevronLeft className="h-3 w-3" />
           {parent && <>
-            <Link href={categoryHref(parent.slug)} className="hover:text-[#e06d69]">{parent.name}</Link>
+            <Link href={categoryHref(parent.slug, categories ?? [])} className="hover:text-[#e06d69]">{parent.name}</Link>
             <ChevronLeft className="h-3 w-3" />
           </>}
         </>}
@@ -52,7 +52,7 @@ export async function CategoryContent({ slug }: { slug?: string }) {
       {children?.length ? (
         <div className="mb-5 grid gap-2.5 md:grid-cols-4 md:gap-3">
           {children.map((category, index) => (
-            <Link key={category.id} href={categoryHref(category.slug)}
+            <Link key={category.id} href={categoryHref(category.slug, categories ?? [])}
               className="group relative flex min-h-16 items-center gap-3 overflow-hidden rounded-2xl border border-gray-200 bg-white px-3 py-2 hover:border-[#d98783] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a33e3c] md:block md:border-0 md:p-0">
               <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#fbefef] text-[#a33e3c] md:hidden">
                 {pictures.has(category.slug)
