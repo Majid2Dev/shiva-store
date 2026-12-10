@@ -8,7 +8,6 @@ import { LOGOS, STORE_NAME } from '@/lib/brand';
 import { CartContents, CartSummary } from '@/components/cart/CartView';
 import { useGuestCart } from '@/components/cart/GuestCart';
 import { useShop } from '@/components/cart/ShopProvider';
-import { AuthModal } from '@/components/account/AuthModal';
 import { PRODUCTS, type Product } from '@/lib/catalog/preview';
 import { MENU, TRENDING, IMG } from '@/lib/data';
 import { productHref } from '@/lib/product-href';
@@ -47,7 +46,6 @@ export default function Header() {
   const [drawerSub, setDrawerSub] = useState<number | null>(0);
   const [mobileSearch, setMobileSearch] = useState(false);
   const [mobileCart, setMobileCart] = useState(false);
-  const [auth, setAuth] = useState(false);
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
@@ -65,8 +63,8 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = drawer || mobileSearch || mobileCart || auth ? 'hidden' : '';
-  }, [drawer, mobileSearch, mobileCart, auth]);
+    document.body.style.overflow = drawer || mobileSearch || mobileCart ? 'hidden' : '';
+  }, [drawer, mobileSearch, mobileCart]);
 
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1') return;
@@ -394,13 +392,13 @@ export default function Header() {
               )}
             </button>
 
-            <button
-              onClick={() => setAuth(true)}
+            <Link
+              href="/dashboard"
               className="hidden shrink-0 items-center gap-2 rounded-lg bg-[#e06d69] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d45853] sm:flex md:px-5 md:py-2.5 md:text-sm"
             >
               <User className="h-4 w-4" />
-              <span className="whitespace-nowrap">ورود \ عضویت</span>
-            </button>
+              <span className="whitespace-nowrap">پروفایل</span>
+            </Link>
 
             <button
               onClick={() => setDrawer(true)}
@@ -488,15 +486,12 @@ export default function Header() {
                     <p className="text-sm font-bold">خوش آمدید!</p>
                     <p className="text-[11px] text-white/80">برای تجربه بهتر وارد شوید</p>
                   </div>
-                  <button
-                    onClick={() => {
-                      setDrawer(false);
-                      setAuth(true);
-                    }}
+                  <Link
+                    href="/dashboard" onClick={() => setDrawer(false)}
                     className="rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-[#e06d69]"
                   >
-                    ورود
-                  </button>
+                    پروفایل
+                  </Link>
                 </div>
               </div>
 
@@ -638,7 +633,6 @@ export default function Header() {
         )}
       </header>
 
-      <AuthModal open={auth} onClose={() => setAuth(false)} />
     </>
   );
 }

@@ -4,23 +4,7 @@ import { redirect } from 'next/navigation';
 import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
 import { formatRetailToman } from '@/lib/format';
 
-type OrderSummary = {
-  orderId: string;
-  orderNumber: string;
-  orderReference?: string;
-  status: string;
-  paymentStatus: string;
-  currency?: string;
-  totalAmount: string;
-};
-
-function isOrder(value: unknown): value is OrderSummary {
-  if (!value || typeof value !== 'object') return false;
-  const row = value as Partial<OrderSummary>;
-  return typeof row.orderId === 'string' && /^[1-9][0-9]*$/.test(row.orderId) &&
-    typeof row.orderNumber === 'string' && typeof row.status === 'string' &&
-    typeof row.paymentStatus === 'string' && typeof row.totalAmount === 'string';
-}
+import { customerOrderHref, isOrder, orderReference, type OrderSummary } from '@/lib/customer-orders';
 
 export default async function CustomerOrdersPage({ searchParams }: {
   searchParams: Promise<{ reference?: string | string[] }>;
@@ -71,8 +55,8 @@ export default async function CustomerOrdersPage({ searchParams }: {
       <ul className="space-y-3">
         {orders.map(order => (
           <li key={order.orderId} className="rounded-xl border border-gray-100 bg-white p-4 text-sm">
-            <Link href={'/dashboard/orders/?' + new URLSearchParams({ reference: 'LOS/' + order.orderId.padStart(7, '0') })} className="font-bold underline">
-              <bdi>{order.orderReference ?? 'LOS/' + order.orderId.padStart(7, '0')}</bdi>
+            <Link href={customerOrderHref(order)} className="font-bold underline">
+              <bdi>{orderReference(order)}</bdi>
             </Link>
             <p className="mt-2">وضعیت سفارش: {order.status} · پرداخت: {order.paymentStatus}</p>
             {order.currency === 'IRR' && /^[0-9]+$/.test(order.totalAmount) && <p className="mt-1">{formatRetailToman(order.totalAmount)} تومان</p>}

@@ -1,44 +1,150 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
-import Dashboard from './Dashboard';
+import { Bag, Bell, ChevronLeft, Heart, Home, Phone, Pin, User, Wallet } from '@/components/Icons';
 import { CustomerAddresses } from '@/components/storefront/LiveCheckout';
+import { ProductCard } from '@/components/storefront/cards';
+import { listHomeProductRows } from '@/lib/catalog/home-products';
+import { customerOrderHref, isOrder, orderReference } from '@/lib/customer-orders';
+import { formatRetailToman, toFa } from '@/lib/format';
+import { publicUrl } from '@/lib/seo';
+import { AccountLogout, AccountWishlist, ProfileForm } from './AccountTools';
+
+export const metadata = { title: 'داشبورد مشتری', robots: { index: false, follow: true } };
+
+const sections = [
+  { href: '#overview', label: 'داشبورد', Icon: Home },
+  { href: '/dashboard/orders', label: 'سفارش‌های من', Icon: Bag },
+  { href: '#transactions', label: 'تراکنش‌ها', Icon: Wallet },
+  { href: '#addresses', label: 'آدرس‌ها', Icon: Pin },
+  { href: '#wishlist', label: 'علاقه‌مندی‌ها', Icon: Heart },
+  { href: '/contact', label: 'پشتیبانی', Icon: Phone },
+  { href: '#updates', label: 'اعلان‌ها', Icon: Bell },
+  { href: '#profile', label: 'پروفایل', Icon: User },
+];
+
+type Address = { id: string | number; fullName: string; fullAddress: string };
+const box = 'scroll-mt-44 rounded-2xl border border-gray-100 bg-white p-4';
+const amount = (order: { totalAmount: string; currency?: string }) => order.currency === 'IRR' && /^[0-9]+$/.test(order.totalAmount)
+  ? formatRetailToman(order.totalAmount) + ' تومان' : '—';
+
+async function Recommendations() {
+  const rows = await listHomeProductRows();
+  const products = rows.find(row => row.slug === 'best-sellers' && row.products.length)?.products ?? rows.find(row => row.slug === 'newest')?.products ?? [];
+  if (!products.length) return null;
+  return <section className={box}>
+    <div className="mb-3 flex justify-between gap-2"><h2 className="font-bold">پیشنهاد فروشگاه</h2><Link href="/products" className="text-xs font-bold text-[#a33e3c]">مشاهدهٔ همه</Link></div>
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{products.slice(0, 3).map(product => <ProductCard key={product.id} p={product} />)}</div>
+  </section>;
+}
 
 export default async function DashboardPage() {
-  if (process.env.GITHUB_PAGES === '1') return <Dashboard />;
+  if (process.env.GITHUB_PAGES === '1') return <div className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center">
+    <a href={publicUrl('/dashboard/')} className="font-bold text-[#a33e3c] underline">مشاهدهٔ پروفایل در فروشگاه آنلاین</a>
+  </div>;
 
   const token = (await cookies()).get('leeo_access')?.value;
-  if (!token) redirect('/authentication');
+  const login = '/authentication/?next=%2Fdashboard%2F';
+  if (!token) redirect(login);
 
-  let profile: unknown;
-  try {
-    profile = await callLeeoApi('/v1/Authentication/GetProfile', {
-      headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
-    });
-  } catch (error) {
-    if (error instanceof LeeoApiError && (error.status === 401 || error.status === 403)) redirect('/authentication');
-    return <p role="alert" className="mx-auto max-w-xl p-8 text-center text-sm">بررسی حساب کاربری ممکن نشد. کمی بعد دوباره تلاش کنید.</p>;
+  const get = (path: string) => callLeeoApi(path, {
+    headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+  });
+  const [profile, orderResult, addressResult] = await Promise.allSettled([
+    get('/v1/Authentication/GetProfile'), get('/v1/checkout/orders'), get('/v1/UserAddress/GetMyAddress'),
+  ]);
+  if (profile.status === 'rejected') {
+    if (profile.reason instanceof LeeoApiError && [401, 403].includes(profile.reason.status)) redirect(login);
+    return <p role="alert" className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center">بررسی حساب کاربری ممکن نشد. کمی بعد دوباره تلاش کنید.</p>;
   }
+  const envelope = profile.value as { isSuccess?: boolean; data?: Record<string, unknown> } | null;
+  if (!envelope?.isSuccess || !envelope.data) redirect(login);
+  const { data } = envelope;
+  const field = (key: string) => typeof data[key] === 'string' ? data[key] : '';
+  const name = [field('firstName'), field('lastName')].filter(Boolean).join(' ');
+  const orders = orderResult.status === 'fulfilled' && Array.isArray(orderResult.value) ? orderResult.value.filter(isOrder) : null;
+  const addressData = (addressResult.status === 'fulfilled' ? addressResult.value : null) as { isSuccess?: boolean; data?: Address[] } | null;
+  const addresses = addressData?.isSuccess && Array.isArray(addressData.data) ? addressData.data : null;
+  const paid = orders?.filter(order => /^(paid|پرداخت[\s\u200c]*شده|پرداخت موفق|موفق)$/i.test(order.paymentStatus.trim())) ?? [];
+  const recent = orders?.slice(0, 3) ?? [];
+  const profileFields = { firstName: field('firstName'), lastName: field('lastName'), email: field('email'), nationalCode: field('nationalCode'), phoneNumber: field('phoneNumber') };
 
-  if (!profile || typeof profile !== 'object' || !('isSuccess' in profile) || profile.isSuccess !== true ||
-      !('data' in profile) || !profile.data) redirect('/authentication');
-  const data = profile.data as Record<string, unknown>;
-  const addresses = await callLeeoApi('/v1/UserAddress/GetMyAddress', { headers: { Authorization: 'Bearer ' + token } }).catch(() => null) as { isSuccess?: boolean; data?: { id: string | number; fullAddress: string; fullName: string }[] } | null;
-  return <>
-    <div className="mx-auto max-w-7xl px-4 pb-3">
-      <h1 className="mb-4 text-xl font-black">حساب کاربری</h1>
-      <dl className="mb-4 grid gap-2 text-sm">
-        {([['نام', [data.firstName, data.lastName].filter(item => typeof item === 'string').join(' ')],
-          ['موبایل', data.phoneNumber], ['ایمیل', data.email]] as const).map(([label, value]) => (
-          <div key={label} className="flex gap-2"><dt>{label}</dt><dd><bdi>{typeof value === 'string' && value ? value : '—'}</bdi></dd></div>
-        ))}
-      </dl>
-      <Link href="/dashboard/orders" className="text-sm font-bold text-[#a33e3c] underline">مشاهده و پیگیری سفارش‌ها</Link>
+  return <div id="overview" className="mx-auto max-w-7xl space-y-4 px-4 pb-10">
+    <nav aria-label="مسیر صفحه" className="flex items-center gap-2 text-xs text-gray-500"><Link href="/">خانه</Link><ChevronLeft className="size-3" /> داشبورد کاربری</nav>
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-l from-[#e06d69] to-[#bc3953] p-5 text-white md:p-7">
+      <div><h1 className="text-xl font-black">{name ? 'سلام ' + name + ' جان' : 'سلام، به فروشگاه لیو خوش آمدید'}</h1>
+        <p className="mt-2 text-xs text-white/90">سفارش‌ها، نشانی‌ها و اطلاعات حسابت اینجا در دسترس‌اند.</p></div>
+      <Link href="/products" className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#a33e3c]">مشاهدهٔ فروشگاه</Link>
     </div>
-    <div className="mx-auto max-w-7xl space-y-4 px-4 pb-8"><Link href="/cart" className="text-sm underline">سبد خرید</Link>
-      {!addresses?.isSuccess && <p role="alert">دریافت نشانی‌ها ممکن نشد.</p>}
-      <CustomerAddresses initial={addresses?.isSuccess && Array.isArray(addresses.data) ? addresses.data : []} />
+
+    <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="space-y-3">
+        <div className={box}>
+          <div className="flex items-center gap-3"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#a33e3c] text-lg font-black text-white">{name ? Array.from(name)[0] : <User className="size-5" />}</span>
+            <div className="min-w-0"><p className="truncate text-sm font-bold">{name || 'حساب من'}</p><p className="mt-1 text-xs text-gray-600"><bdi>{field('phoneNumber') || field('userName')}</bdi></p></div></div>
+          <div className="mt-3 flex justify-around border-t border-gray-100 pt-3 text-center text-xs">
+            <Link href="/dashboard/orders"><strong className="block">{orders ? toFa(orders.length) : '—'}</strong>سفارش</Link>
+            <Link href="#addresses"><strong className="block">{addresses ? toFa(addresses.length) : '—'}</strong>نشانی</Link>
+          </div>
+        </div>
+        <nav aria-label="منوی حساب مشتری" className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-2 sm:grid-cols-4 lg:grid-cols-1">
+          {sections.map(({ href, label, Icon }) => <Link key={href} href={href} className={`flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-xs font-bold ${href === '#overview' ? 'bg-[#a33e3c] text-white' : 'text-gray-700 hover:bg-[#fbefef]'}`}>
+            <Icon className="size-4" aria-hidden="true" />{label}<ChevronLeft className="ms-auto size-3" aria-hidden="true" />
+          </Link>)}
+          <AccountLogout />
+        </nav>
+      </aside>
+
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            { Icon: Pin, label: 'نشانی‌های ثبت‌شده', value: addresses?.length, href: '#addresses' },
+            { Icon: Bag, label: 'سفارش‌های من', value: orders?.length, href: '/dashboard/orders' },
+            { Icon: Wallet, label: 'سفارش‌های پرداخت‌شده', value: orders ? paid.length : undefined, href: '#transactions' },
+            { Icon: User, label: 'اطلاعات حساب', value: name ? 'مشاهده و ویرایش' : 'تکمیل پروفایل', href: '#profile' },
+          ].map(({ Icon, label, value, href }) => <Link key={label} href={href} className={box + ' block hover:border-[#e06d69]'}>
+            <Icon className="mb-2 size-7 rounded-lg bg-[#fbefef] p-1.5 text-[#a33e3c]" />
+            <strong className="block text-sm">{typeof value === 'number' ? toFa(value) : value ?? '—'}</strong><span className="text-xs text-gray-600">{label}</span>
+          </Link>)}
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <section className={box}>
+            <div className="mb-3 flex justify-between gap-2"><h2 className="font-bold">آخرین سفارش‌ها</h2><Link href="/dashboard/orders" className="text-xs font-bold text-[#a33e3c]">مشاهدهٔ همه</Link></div>
+            {!recent.length && <p className="text-xs text-gray-600">{orders ? 'هنوز سفارشی ثبت نشده است.' : 'دریافت سفارش‌ها ممکن نشد.'}</p>}
+            {recent.map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex items-center gap-2 border-t border-gray-100 py-2 text-xs">
+              <Bag className="size-7 shrink-0 rounded-lg bg-[#fbefef] p-1.5 text-[#a33e3c]" /><span className="flex-1"><bdi className="font-bold">{orderReference(order)}</bdi><span className="block text-gray-600">{order.createdAt}</span></span>
+              <span className="text-left"><span className="block font-bold text-[#a33e3c]">{order.status}</span>{amount(order)}</span>
+            </Link>)}
+          </section>
+          <section id="transactions" className={box}>
+            <h2 className="mb-3 font-bold">پرداخت‌های اخیر</h2>
+            {!paid.length && <p className="text-xs text-gray-600">{orders ? 'هنوز پرداخت تأییدشده‌ای ثبت نشده است.' : 'دریافت وضعیت پرداخت ممکن نشد.'}</p>}
+            {paid.slice(0, 3).map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex justify-between gap-2 border-t border-gray-100 py-3 text-xs">
+              <bdi>{orderReference(order)}</bdi><strong className="text-emerald-700">{amount(order)}</strong>
+            </Link>)}
+          </section>
+        </div>
+
+        <section id="updates" className={box}>
+          <h2 className="mb-3 font-bold">آخرین وضعیت سفارش‌ها</h2>
+          {!recent.length && <p className="text-xs text-gray-600">به‌روزرسانی‌ای برای نمایش وجود ندارد.</p>}
+          {recent.map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex items-center gap-2 border-t border-gray-100 py-3 text-xs">
+            <Bell className="size-4 text-[#a33e3c]" /><bdi className="font-bold">{orderReference(order)}</bdi><span>{order.status} · {order.paymentStatus}</span>
+          </Link>)}
+        </section>
+
+        <Suspense fallback={<p role="status" className={box}>در حال دریافت پیشنهادهای فروشگاه…</p>}><Recommendations /></Suspense>
+
+        <section id="addresses" className={box}>
+          {!addresses && <p role="alert" className="mb-2 text-xs text-[#a33e3c]">دریافت نشانی‌ها ممکن نشد.</p>}
+          <CustomerAddresses initial={addresses ?? []} />
+        </section>
+        <section id="wishlist" className={box}><h2 className="mb-3 font-bold">علاقه‌مندی‌ها</h2><AccountWishlist /></section>
+        <section id="profile" className={box}><h2 className="mb-3 font-bold">اطلاعات پروفایل</h2><ProfileForm {...profileFields} /></section>
+      </div>
     </div>
-  </>;
+  </div>;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { IMG } from '@/lib/data';
 
 export interface CartItem {
@@ -75,10 +75,25 @@ interface ShopState {
 
 const ShopContext = createContext<ShopState | null>(null);
 
+const wishlistKey = "leeo.wishlist.v1";
+
+function readWishlist(): number[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(wishlistKey) ?? "[]");
+    return Array.isArray(value) ? value.filter(id => Number.isSafeInteger(id) && id > 0) : [];
+  } catch { return []; }
+}
+
 export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1' ? START : []);
   const [toast, setToast] = useState<string | null>(null);
   const [wishlist, setWishlist] = useState<number[]>([]);
+  useEffect(() => {
+    const refresh = (event?: StorageEvent) => { if (!event || event.key === wishlistKey || event.key === null) setWishlist(readWishlist()); };
+    refresh();
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -109,7 +124,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const clear = useCallback(() => setItems([]), []);
 
   const toggleWish = useCallback((id: number) => {
-    setWishlist((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    const current = readWishlist();
+    const next = current.includes(id) ? current.filter(value => value !== id) : [...current, id];
+    try { localStorage.setItem(wishlistKey, JSON.stringify(next)); } catch { /* Browser storage is optional. */ }
+    setWishlist(next);
   }, []);
 
   const value = useMemo<ShopState>(() => {

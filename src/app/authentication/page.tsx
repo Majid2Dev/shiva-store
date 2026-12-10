@@ -6,7 +6,7 @@ import { Check, ChevronLeft, Home, Lock, Phone, Shield } from '@/components/Icon
 
 export default async function AuthPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = process.env.GITHUB_PAGES === '1' ? undefined : (await searchParams).next;
-  const returnTo = typeof next === 'string' && /^\/(?:cart\/?|checkout\/?|product\/(?:[1-9][0-9]*\/)?[a-zA-Z0-9%_-]+\/(?:\?variantId=[1-9][0-9]*)?)$/.test(next) ? next : undefined;
+  const returnTo = typeof next === 'string' && /^\/(?:dashboard\/?|cart\/?|checkout\/?|product\/(?:[1-9][0-9]*\/)?[a-zA-Z0-9%_-]+\/(?:\?variantId=[1-9][0-9]*)?)$/.test(next) ? next : undefined;
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       {/* پنل مرجانی — سمت راست */}
