@@ -19,13 +19,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Close,
-  Home,
   Phone,
   Search,
   Star,
-  Tag,
   Trash,
-  Truck,
   User,
 } from '@/components/Icons';
 import { QtyStepper } from '@/components/ui';
@@ -42,8 +39,6 @@ export default function Header() {
   const [cartOpen, setCartOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [categories, setCategories] = useState<StoreCategory[]>([]);
-  const [drawer, setDrawer] = useState(false);
-  const [drawerSub, setDrawerSub] = useState<number | null>(0);
   const [mobileSearch, setMobileSearch] = useState(false);
   const [mobileCart, setMobileCart] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -53,7 +48,6 @@ export default function Header() {
       if (e.key === 'Escape') {
         setSearchOpen(false);
         setCartOpen(false);
-        setDrawer(false);
         setMobileSearch(false);
         setMobileCart(false);
       }
@@ -63,8 +57,8 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = drawer || mobileSearch || mobileCart ? 'hidden' : '';
-  }, [drawer, mobileSearch, mobileCart]);
+    document.body.style.overflow = mobileSearch || mobileCart ? 'hidden' : '';
+  }, [mobileSearch, mobileCart]);
 
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1') return;
@@ -399,16 +393,6 @@ export default function Header() {
               <User className="h-4 w-4" />
               <span className="whitespace-nowrap">پروفایل</span>
             </Link>
-
-            <button
-              onClick={() => setDrawer(true)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-[#f1f1f4] md:hidden"
-              aria-label="منو"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-              </svg>
-            </button>
           </div>
         </div>
 
@@ -464,92 +448,6 @@ export default function Header() {
             </a>
           </div>
         </nav>
-
-        {/* منوی موبایل */}
-        {drawer && (
-          <div className="fixed inset-0 z-50 md:hidden">
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setDrawer(false)} />
-            <div className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col bg-white shadow-2xl">
-              <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-                <Image src={LOGOS.header} alt={STORE_NAME} width={88} height={40} className="h-7 w-auto object-contain" />
-                <button onClick={() => setDrawer(false)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-gray-100" aria-label="بستن">
-                  <Close className="h-5 w-5 text-gray-500" />
-                </button>
-              </div>
-
-              <div className="bg-gradient-to-l from-[#e06d69] to-[#d45853] px-5 py-4 text-white">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20">
-                    <User className="h-6 w-6" strokeWidth={1.8} />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-bold">خوش آمدید!</p>
-                    <p className="text-[11px] text-white/80">برای تجربه بهتر وارد شوید</p>
-                  </div>
-                  <Link
-                    href="/dashboard" onClick={() => setDrawer(false)}
-                    className="rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-[#e06d69]"
-                  >
-                    پروفایل
-                  </Link>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-2 py-3">
-                <Link href="/" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-700 hover:bg-[#e06d69]/5">
-                  <Home className="h-5 w-5 text-[#e06d69]" strokeWidth={1.8} />
-                  فروشگاه لیو
-                </Link>
-
-                {!categoryMenu.length && <Link href={categoryHref()} className="block rounded-xl px-3 py-3 text-sm font-medium text-gray-700">دسته‌بندی‌ها</Link>}
-                {categoryMenu.map((m, idx) => (
-                  <div key={m.id} className="border-b border-gray-100 last:border-0">
-                    {m.items.length === 0 ? (
-                      <Link href={m.href} className="block rounded-xl px-3 py-3 text-sm font-medium text-gray-700 hover:bg-[#e06d69]/5">{m.name}</Link>
-                    ) : <button
-                      onClick={() => setDrawerSub(drawerSub === idx ? null : idx)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-700 hover:bg-[#e06d69]/5"
-                    >
-                      <span>{m.name}</span>
-                      <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${drawerSub === idx ? 'rotate-180' : ''}`} />
-                    </button>}
-                    {m.items.length > 0 && drawerSub === idx && (
-                      <div className="px-3 pb-2">
-                        <Link href={m.href} className="block px-2 py-2 text-[13px] text-gray-500">همه {m.name}</Link>
-                        {m.items.map((item) => (
-                          <Link
-                            key={item.id}
-                            href={item.href}
-                            className="block px-2 py-2 text-[13px] text-gray-500 transition-all hover:pr-3 hover:text-[#e06d69]"
-                          >
-                            {item.name}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                <Link href="/products" className="mt-2 flex items-center gap-3 rounded-xl bg-[#e06d69]/5 px-3 py-3 text-sm font-medium text-[#e06d69]">
-                  <Tag className="h-5 w-5" strokeWidth={1.8} />
-                  تخفیفات امروز
-                </Link>
-                <Link href="/products" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-700 hover:bg-[#e06d69]/5">
-                  <Truck className="h-5 w-5 text-[#e06d69]" strokeWidth={1.8} />
-                  ارسال رایگان
-                </Link>
-                <Link href="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-700 hover:bg-[#e06d69]/5">
-                  <User className="h-5 w-5 text-[#e06d69]" strokeWidth={1.8} />
-                  حساب کاربری
-                </Link>
-                <a href="tel:01791513204" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-700 hover:bg-[#e06d69]/5">
-                  <Phone className="h-5 w-5 text-[#e06d69]" strokeWidth={1.8} />
-                  ۰۱۷۹۱۵۱۳۲۰۴
-                </a>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* جستجوی موبایل */}
         {mobileSearch && (
