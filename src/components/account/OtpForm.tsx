@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle, Phone } from '@/components/Icons';
+import { PendingLabel } from '@/components/Skeleton';
+import { useCustomerSession } from './CustomerSession';
 import { toFa } from '@/lib/format';
 import { normalizeDigits } from '@/lib/normalize-digits';
 
@@ -14,6 +16,7 @@ const hintClass = 'text-[11px] text-gray-500';
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 export function OtpForm({ onClose, returnTo }: { onClose?: () => void; returnTo?: string }) {
+  const { setSignedIn } = useCustomerSession();
   const router = useRouter();
   const [phone, setPhone] = useState('');
   const [digits, setDigits] = useState(emptyCode);
@@ -52,7 +55,13 @@ export function OtpForm({ onClose, returnTo }: { onClose?: () => void; returnTo?
         setMessage(result.message ?? 'انجام درخواست ممکن نشد.');
         return;
       }
-      if (action === 'verify' && returnTo) router.replace(returnTo);
+      if (action === 'verify') {
+        setSignedIn(true);
+        if (returnTo) {
+          router.replace(returnTo);
+          router.refresh();
+        }
+      }
       setStage(action === 'request' ? 'code' : 'done');
       setDigits(emptyCode());
     } catch {
@@ -134,9 +143,9 @@ export function OtpForm({ onClose, returnTo }: { onClose?: () => void; returnTo?
       </fieldset>}
       {preview && <p className={hintClass}>ورود در پیش‌نمایش استاتیک در دسترس نیست.</p>}
       {message && <p role="alert" className="text-[11px] text-red-700">{message}</p>}
-      <button type="submit" disabled={pending || preview}
+      <button type="submit" disabled={pending || preview} aria-busy={pending}
         className="w-full rounded-xl bg-[#e06d69] py-3 text-sm font-bold text-white shadow-lg shadow-[#e06d69]/25 transition-colors hover:bg-[#d45853] disabled:opacity-60">
-        {pending ? 'در حال بررسی…' : stage === 'phone' ? 'دریافت کد ورود' : 'تأیید و ورود'}
+        <PendingLabel pending={pending} label="در حال بررسی">{stage === 'phone' ? 'دریافت کد ورود' : 'تأیید و ورود'}</PendingLabel>
       </button>
       {stage === 'code' && <div className="flex justify-between gap-2 text-[11px]">
         <button type="button" disabled={pending} className="text-gray-500" onClick={() => { setStage('phone'); setDigits(emptyCode()); setMessage(''); }}>ویرایش شماره</button>

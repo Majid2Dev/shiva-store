@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Stars } from '@/components/ui';
+import { PendingLabel, Skeleton, SkeletonGroup } from '@/components/Skeleton';
 import { toFa } from '@/lib/format';
 import type { Review, QuestionPage } from '@/lib/catalog/product-feedback';
 
@@ -45,7 +46,12 @@ export function ProductFeedback({ kind, product, slug, href, reviews }: {
         </div>
         <p className="whitespace-pre-wrap break-words text-sm text-gray-700">{item.text}</p>
       </article>)
-    ) : questions === undefined ? <p role="status" className="h-14 animate-pulse rounded-lg bg-gray-100 p-3">در حال دریافت پرسش‌ها…</p>
+    ) : questions === undefined ? <SkeletonGroup label="در حال دریافت پرسش‌ها">
+      <div className="space-y-2 rounded-xl border border-gray-100 p-4">
+        <Skeleton className="h-3 w-2/3" />
+        <Skeleton className="h-8 w-full" />
+      </div>
+    </SkeletonGroup>
       : questions === null ? <p role="status">دریافت پرسش‌ها ممکن نشد. <button className="underline" onClick={() => { setQuestions(undefined); setRetry(value => value + 1); }}>تلاش دوباره</button></p>
       : <>
         {!questions.items.length && <p>{emptyMessage.question}</p>}
@@ -89,8 +95,8 @@ export function ProductFeedback({ kind, product, slug, href, reviews }: {
         <textarea required maxLength={1000} rows={4} value={text} onChange={event => { setText(event.target.value); requestId.current = ''; }}
           className="mt-2 block w-full rounded-xl border border-gray-200 p-3 font-normal" disabled={pending} />
       </label>
-      <button disabled={pending || !text.trim()} className="rounded-xl bg-[#a33e3c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
-        {pending ? 'در حال ارسال…' : kind === 'review' ? 'ثبت نظر' : 'ثبت پرسش'}
+      <button disabled={pending || !text.trim()} aria-busy={pending} className="rounded-xl bg-[#a33e3c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+        <PendingLabel pending={pending} label="در حال ارسال">{kind === 'review' ? 'ثبت نظر' : 'ثبت پرسش'}</PendingLabel>
       </button>
       {login && <p role="status"><Link className="text-[#a33e3c] underline" href={'/authentication/?' + new URLSearchParams({ next: href })}>برای ثبت وارد حساب شوید.</Link></p>}
       {message && <p role="status" className="text-sm">{message}</p>}

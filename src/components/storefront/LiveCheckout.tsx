@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useGuestCart } from '@/components/cart/GuestCart';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Lock, Pin, Shield, Truck, Wallet } from '@/components/Icons';
+import { CartSummarySkeleton, PendingLabel, Skeleton, SkeletonGroup } from '@/components/Skeleton';
 import { commerce } from '@/lib/commerce-client';
 import { formatRetailToman, toFa } from '@/lib/format';
 
@@ -58,7 +59,7 @@ export function AddressForm({ onSaved }: { onSaved: () => void }) {
         disabled={pending} className={addressControl + ' resize-y'} />
     </label>
     <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-      <button disabled={pending} className={primary} type="submit">{pending ? 'در حال ثبت…' : 'ثبت نشانی'}</button>
+      <button disabled={pending} aria-busy={pending} className={primary} type="submit"><PendingLabel pending={pending} label="در حال ثبت نشانی">ثبت نشانی</PendingLabel></button>
       <p role="status" className="text-xs text-gray-600">{message}</p>
     </div>
   </form>;
@@ -97,7 +98,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
   const router = useRouter();
   const guestCart = useGuestCart();
   const [basket, setBasket] = useState<Basket>();
-  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [addresses, setAddresses] = useState<Address[]>();
   const [address, setAddress] = useState('');
   const [method, setMethod] = useState(1);
   const [step, setStep] = useState(2);
@@ -123,7 +124,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
     currentBasket.then(value => sync.current(value)).then(value => { if (active) setBasket(value); }).catch(reason => { if (active) fail(reason); });
     readAddresses()
       .then(result => { if (active) setAddresses(result); })
-      .catch(reason => { if (active) fail(reason); });
+      .catch(reason => { if (active) { setAddresses(current => current ?? []); fail(reason); } });
     return () => { active = false; };
   }, [initialBasket, retry]);
 
@@ -154,8 +155,23 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
       </div>
     </section>;
   }
-  if (!basket) return <div className="rounded-2xl bg-white p-8" role="status">{error || 'در حال دریافت سبد خرید…'}
-    {error && <button className="ms-2 underline" onClick={() => { setError(''); setRetry(value => value + 1); }}>تلاش دوباره</button>}</div>;
+  if (!basket && error) return <div className="rounded-2xl bg-white p-8" role="alert">{error}
+    <button className="ms-2 underline" onClick={() => { setError(''); setRetry(value => value + 1); }}>تلاش دوباره</button></div>;
+  if (!basket) return <>
+    <div aria-hidden="true" className="mx-auto mb-6 flex max-w-xl justify-around gap-3">
+      {[0, 1, 2, 3].map(index => <div key={index} className="grid justify-items-center gap-2"><Skeleton className="size-9 !rounded-full" /><Skeleton className="h-2.5 w-12 sm:w-16" /></div>)}
+    </div>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <SkeletonGroup label="در حال آماده‌سازی اطلاعات سفارش" className="rounded-2xl bg-white p-5">
+        <Skeleton className="mb-4 h-5 w-32" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[0, 1, 2, 3].map(index => <Skeleton key={index} className="h-10 w-full" />)}
+        </div>
+        <Skeleton className="mt-3 h-16 w-full" />
+      </SkeletonGroup>
+      <CartSummarySkeleton />
+    </div>
+  </>;
   if (!basket.items.length) return <div className="rounded-2xl bg-white p-8">سبد خرید خالی است. <Link className="underline" href="/cart">بازگشت به سبد</Link></div>;
 
   function advance() {
@@ -192,7 +208,14 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
       <section className="space-y-4 rounded-2xl bg-white p-5">
         {step === 2 && <>
           <h2 className="flex items-center gap-2 font-black"><Pin className="size-4 text-[#a33e3c]" /> اطلاعات ارسال</h2>
-          {addresses.length > 0 && <fieldset className="space-y-2" disabled={locked}>
+          {addresses === undefined && <SkeletonGroup label="در حال دریافت نشانی‌ها">
+            {[0, 1].map(index => <div key={index} className={choice + ' mb-2'}>
+              <Skeleton className="size-9" />
+              <div className="flex-1 space-y-2"><Skeleton className="h-3 w-1/3" /><Skeleton className="h-2.5 w-2/3" /></div>
+              <Skeleton className="size-4 !rounded-full" />
+            </div>)}
+          </SkeletonGroup>}
+          {addresses && addresses.length > 0 && <fieldset className="space-y-2" disabled={locked}>
             <legend className="mb-2 text-xs font-bold text-gray-600">نشانی تحویل</legend>
             {addresses.map(item => {
               const id = String(item.id);
@@ -208,9 +231,9 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
               </label>;
             })}
           </fieldset>}
-          <details open={addresses.length === 0 || undefined}><summary className="cursor-pointer text-sm font-bold">افزودن نشانی</summary>
+          {addresses && <details open={addresses.length === 0 || undefined}><summary className="cursor-pointer text-sm font-bold">افزودن نشانی</summary>
             <AddressForm onSaved={() => { void readAddresses().then(setAddresses).catch(fail); }} />
-          </details>
+          </details>}
         </>}
         {step === 3 && <>
           <h2 className="flex items-center gap-2 font-black"><Truck className="size-4 text-[#a33e3c]" /> روش ارسال</h2>
@@ -249,7 +272,9 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
         <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
           {step > 2 ? <button className="text-xs text-gray-600 underline" type="button" disabled={locked} onClick={() => { setStep(step - 1); setQuote(undefined); }}>بازگشت</button>
             : <Link className="text-xs text-gray-600 underline" href="/cart">بازگشت به سبد</Link>}
-          <button type="button" className={primary} disabled={locked || !address || (step === 4 && !quote?.quoteToken)} onClick={advance}>{step === 2 ? 'ادامه به روش ارسال' : step === 3 ? 'محاسبهٔ مبلغ نهایی' : 'ثبت سفارش'}</button>
+          <button type="button" className={primary} aria-busy={locked} disabled={locked || !address || (step === 4 && !quote?.quoteToken)} onClick={advance}>
+            <PendingLabel pending={locked} label={step === 3 ? 'در حال محاسبهٔ مبلغ نهایی' : 'در حال ثبت سفارش'}>{step === 2 ? 'ادامه به روش ارسال' : step === 3 ? 'محاسبهٔ مبلغ نهایی' : 'ثبت سفارش'}</PendingLabel>
+          </button>
         </div>
       </section>
       <aside className="space-y-3 rounded-2xl bg-white p-4 lg:self-start" aria-label="خلاصهٔ سفارش">

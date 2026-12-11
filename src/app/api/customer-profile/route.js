@@ -2,6 +2,21 @@ import { cookies } from 'next/headers';
 import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export async function GET() {
+  const token = (await cookies()).get('leeo_access')?.value;
+  if (!token) return reply({ signedIn: false });
+  try {
+    const profile = await callLeeoApi('/v1/Authentication/GetProfile', {
+      headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+    });
+    return reply({ signedIn: profile?.isSuccess === true && !!profile.data });
+  } catch (error) {
+    if (error instanceof LeeoApiError && [401, 403].includes(error.status)) return reply({ signedIn: false });
+    return reply({ signedIn: false }, 503);
+  }
+}
+
 export async function POST(request) {
   if (!request.headers.get('content-type')?.startsWith('application/json') || request.headers.get('sec-fetch-site') === 'cross-site') return reply({}, 400);
   const jar = await cookies();

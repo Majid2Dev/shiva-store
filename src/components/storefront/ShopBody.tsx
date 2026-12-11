@@ -8,6 +8,7 @@ import type { Product } from '@/lib/catalog/preview';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, toFa } from '@/lib/format';
 import { ShopCard } from '@/components/storefront/cards';
+import { ProductGridSkeleton } from '@/components/Skeleton';
 import { ChevronDown, ChevronLeft, ChevronRight, Filter, Grid, List, Search } from '@/components/Icons';
 
 const CATS = [
@@ -376,9 +377,7 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
           </div>
 
           {loading ? (
-            <div aria-busy="true" aria-label="دریافت محصولات" className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              {Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-gray-200" />)}
-            </div>
+            <ProductGridSkeleton label="در حال دریافت محصولات" list={view === 'list'} columns={view === 'list' ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3'} count={6} />
           ) : failure ? (
             <div role="alert" className="rounded-2xl border border-gray-100 bg-white py-16 text-center">
               <p>دریافت محصولات ممکن نشد.</p>

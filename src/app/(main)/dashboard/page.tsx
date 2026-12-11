@@ -6,6 +6,7 @@ import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
 import { Bag, Bell, ChevronLeft, Phone, Pin, User, Wallet } from '@/components/Icons';
 import { CustomerAddresses } from '@/components/storefront/LiveCheckout';
 import { ProductCard } from '@/components/storefront/cards';
+import { ProductGridSkeleton, Skeleton } from '@/components/Skeleton';
 import { listHomeProductRows } from '@/lib/catalog/home-products';
 import { customerOrderHref, isOrder, orderReference } from '@/lib/customer-orders';
 import { formatRetailToman, toFa } from '@/lib/format';
@@ -135,7 +136,10 @@ export default async function DashboardPage() {
           {transactionsPanel(true)}
         </div>
         {updatesPanel(true)}
-        <Suspense fallback={<p role="status" className={box}>در حال دریافت پیشنهادهای فروشگاه…</p>}><Recommendations /></Suspense>
+        <Suspense fallback={<div className={box}>
+          <Skeleton className="mb-3 h-4 w-32" />
+          <ProductGridSkeleton label="در حال دریافت پیشنهادهای فروشگاه" columns="grid-cols-2 md:grid-cols-3" count={3} />
+        </div>}><Recommendations /></Suspense>
       </div>,
       orders: ordersPanel(false),
       transactions: transactionsPanel(false),

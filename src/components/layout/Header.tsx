@@ -13,6 +13,8 @@ import { MENU, TRENDING, IMG } from '@/lib/data';
 import { productHref } from '@/lib/product-href';
 import { categoryHref, type StoreCategory } from '@/lib/categories';
 import { faNum, toFa } from '@/lib/format';
+import { Skeleton, SkeletonGroup } from '@/components/Skeleton';
+import { useAccountLink } from '@/components/account/CustomerSession';
 import {
   Bag,
   ChevronDown,
@@ -30,6 +32,7 @@ import { QtyStepper } from '@/components/ui';
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
+  const account = useAccountLink();
   const categoryPage = pathname === "/category" || pathname?.startsWith("/category/");
   const { items, count: previewCount, total, remove, setQty } = useShop();
   const guestCart = useGuestCart();
@@ -125,13 +128,12 @@ export default function Header() {
   const searchResults = term && (
     <div className="space-y-1" aria-live="polite" aria-busy={products === undefined}>
       {products === undefined ? (
-        <div role="status">
-          <span className="sr-only">در حال جست‌وجوی محصولات</span>
-          {[0, 1, 2].map(index => <div key={index} aria-hidden="true" className="flex items-center gap-3 p-2.5 motion-safe:animate-pulse">
-            <div className="size-10 rounded-lg bg-gray-200" />
-            <div className="flex-1 space-y-2"><div className="h-3 w-2/3 rounded bg-gray-200" /><div className="h-2 w-1/3 rounded bg-gray-100" /></div>
+        <SkeletonGroup label="در حال جست‌وجوی محصولات">
+          {[0, 1, 2].map(index => <div key={index} className="flex items-center gap-3 p-2.5">
+            <Skeleton className="size-10" />
+            <div className="flex-1 space-y-2"><Skeleton className="h-3 w-2/3" /><Skeleton className="h-2 w-1/3" /></div>
           </div>)}
-        </div>
+        </SkeletonGroup>
       ) : products === null ? (
         <div className="py-4 text-center text-sm text-gray-600">
           دریافت نتایج ممکن نشد. <button type="button" className="text-[#a33e3c] underline" onClick={() => { setResults(undefined); setRetry(value => value + 1); }}>تلاش دوباره</button>
@@ -386,13 +388,15 @@ export default function Header() {
               )}
             </button>
 
-            <Link
-              href="/dashboard"
+            {account.loading ? <SkeletonGroup label="در حال بررسی وضعیت ورود" className="hidden shrink-0 sm:block">
+              <Skeleton className="h-8 w-28 md:h-10 md:w-32" />
+            </SkeletonGroup> : <Link
+              href={account.href}
               className="hidden shrink-0 items-center gap-2 rounded-lg bg-[#e06d69] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d45853] sm:flex md:px-5 md:py-2.5 md:text-sm"
             >
-              <User className="h-4 w-4" />
-              <span className="whitespace-nowrap">پروفایل</span>
-            </Link>
+              <User className="h-4 w-4" aria-hidden="true" />
+              <span className="whitespace-nowrap">{account.label}</span>
+            </Link>}
           </div>
         </div>
 

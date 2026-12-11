@@ -1,11 +1,18 @@
 import Link from 'next/link';
 import { readOfferEnd } from '@/lib/catalog/offer-end';
 import { Countdown } from '@/components/ui';
+import { ProductGridSkeleton, Skeleton } from '@/components/Skeleton';
 import { ProductCard } from './cards';
 import { listCollections, type Collection } from '@/lib/catalog/collections';
 
 export function CollectionLoading() {
-  return <p role="status" className="mx-auto max-w-7xl px-4 py-4 text-sm">در حال دریافت کالکشن‌ها…</p>;
+  return <div className="mx-auto max-w-7xl px-4 py-8">
+    <div aria-hidden="true" className="mb-6 space-y-3 rounded-[2rem] bg-white px-5 py-8 md:px-10 md:py-10">
+      <Skeleton className="h-6 w-1/2 max-w-56" />
+      <Skeleton className="h-3 w-3/4 max-w-80" />
+    </div>
+    <ProductGridSkeleton label="در حال دریافت کالکشن‌ها" columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-5" count={5} />
+  </div>;
 }
 
 export async function CollectionsAt({ placement, targetId }: {

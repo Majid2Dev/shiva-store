@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Heart } from '@/components/Icons';
+import { PendingLabel } from '@/components/Skeleton';
+import { useCustomerSession } from '@/components/account/CustomerSession';
 import { toFa } from '@/lib/format';
 
 const primary = 'rounded-xl bg-[#a33e3c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50';
@@ -45,24 +47,26 @@ export function ProfileForm({ firstName, lastName, email, nationalCode, phoneNum
         disabled={pending} className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-normal focus:border-[#a33e3c] focus:outline-none focus:ring-2 focus:ring-[#e06d69]/20" />
     </label>)}
     {phoneNumber && <p className="self-center text-xs text-gray-600">موبایل <bdi>{phoneNumber}</bdi></p>}
-    <div className="flex items-center gap-2 sm:col-span-2"><button className={primary} disabled={pending}>{pending ? 'در حال ذخیره…' : 'ذخیرهٔ اطلاعات'}</button>
+    <div className="flex items-center gap-2 sm:col-span-2"><button className={primary} disabled={pending} aria-busy={pending}><PendingLabel pending={pending} label="در حال ذخیره">ذخیرهٔ اطلاعات</PendingLabel></button>
       <p role="status" className="text-xs">{message}</p></div>
   </form>;
 }
 
 export function AccountLogout() {
   const router = useRouter();
+  const { setSignedIn } = useCustomerSession();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
-  return <div><button type="button" disabled={pending} className="px-3 py-2 text-xs font-bold text-[#a33e3c]" onClick={async () => {
+  return <div><button type="button" disabled={pending} aria-busy={pending} className="px-3 py-2 text-xs font-bold text-[#a33e3c]" onClick={async () => {
     setPending(true);
     try {
       if (!await submit({ action: 'logout' })) throw new Error('logout');
+      setSignedIn(false);
       router.replace('/');
       router.refresh();
     } catch { setError(true); }
     finally { setPending(false); }
-  }}>خروج از حساب</button>{error && <p role="alert" className="text-xs">خروج از حساب ممکن نشد.</p>}</div>;
+  }}><PendingLabel pending={pending} label="در حال خروج">خروج از حساب</PendingLabel></button>{error && <p role="alert" className="text-xs">خروج از حساب ممکن نشد.</p>}</div>;
 }
 
 export function AccountWishlist() {

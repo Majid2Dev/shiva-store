@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { LOGOS } from '@/lib/brand';
+import PwaInstall from './PwaInstall';
 import {
   Aparat,
   CheckCircle,
@@ -132,6 +133,7 @@ export default function Footer() {
                 </Link>
               </li>
             ))}
+            <PwaInstall />
           </FooterCol>
 
           <FooterCol title="راهنمای خرید">

@@ -6,6 +6,8 @@ import { getCategories } from '@/lib/categories-server';
 import { listProducts } from '@/lib/catalog/live';
 import { publicUrl } from '@/lib/seo';
 
+export const revalidate = false;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = ['/', '/products/', '/category/', '/about/', '/contact/', '/policies/', '/faq/'];
   if (process.env.GITHUB_PAGES !== '1') {

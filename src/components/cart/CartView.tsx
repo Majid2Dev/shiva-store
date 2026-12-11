@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Bag, ChevronLeft, Clock, Lock, Phone, Refresh, Trash, Truck } from '@/components/Icons';
+import { CartLinesSkeleton, CartSummarySkeleton, Skeleton } from '@/components/Skeleton';
 import { formatRetailToman, toFa } from '@/lib/format';
 import { productHref } from '@/lib/product-href';
 import type { Collection } from '@/lib/catalog/collections';
@@ -51,7 +52,7 @@ function CartLine({ line, compact = false, onNavigate }: { line: GuestLine; comp
 
 export function CartContents({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { ready, lines } = useGuestCart();
-  if (!ready) return <p role="status" className="p-8 text-center text-sm text-gray-500">در حال دریافت سبد خرید…</p>;
+  if (!ready) return <CartLinesSkeleton compact={compact} />;
   if (lines.length) return <div className={compact ? 'max-h-80 overflow-y-auto' : 'space-y-3'}>{lines.map(line => <CartLine key={line.variantId} line={line} compact={compact} onNavigate={onNavigate} />)}</div>;
   return <div className={`${compact ? 'py-9' : panel + ' py-16'} text-center`}>
     <Bag className="mx-auto size-9 text-gray-300" />
@@ -61,8 +62,9 @@ export function CartContents({ compact = false, onNavigate }: { compact?: boolea
 }
 
 export function CartSummary({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
-  const { lines: allLines } = useGuestCart();
+  const { ready, lines: allLines } = useGuestCart();
   const [couponMessage, setCouponMessage] = useState('');
+  if (!ready) return <CartSummarySkeleton />;
   const lines = allLines.filter(line => !line.excluded);
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const payable = total(lines);
@@ -100,7 +102,7 @@ export function CartView({ recommendations }: { recommendations: Collection[] })
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   return <div className="mx-auto max-w-7xl px-4 pb-10">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-black">سبد خرید <span className="text-xs font-normal text-gray-500">ـ {toFa(count)} کالا</span></h1>
+      <h1 className="text-2xl font-black">سبد خرید {cart.ready && <span className="text-xs font-normal text-gray-500">ـ {toFa(count)} کالا</span>}</h1>
       <div className="flex items-center gap-3 text-xs"><Link href="/products" className="font-bold text-[#a33e3c]">ادامه خرید</Link>
         {count > 0 && <button type="button" className="text-gray-500 hover:text-red-600" onClick={cart.clear}>خالی کردن سبد</button>}
       </div>
@@ -108,13 +110,13 @@ export function CartView({ recommendations }: { recommendations: Collection[] })
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-3">
         <div className="rounded-2xl bg-white px-4 py-3 text-xs font-bold">
-          <label className="flex items-center gap-2">
+          {!cart.ready ? <Skeleton className="h-4 w-28" /> : <label className="flex items-center gap-2">
             <input type="checkbox" className="size-4 accent-[#e06d69]" disabled={!lines.length}
               checked={lines.length > 0 && lines.every(line => !line.excluded)}
               ref={element => { if (element) element.indeterminate = lines.some(line => line.excluded) && lines.some(line => !line.excluded); }}
               onChange={event => cart.select(null, event.target.checked)} />
             انتخاب همه ({toFa(count)} کالا)
-          </label>
+          </label>}
         </div>
         <CartContents />
         {saved.length > 0 && <section className={panel}>
