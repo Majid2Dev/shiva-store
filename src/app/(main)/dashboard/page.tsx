@@ -1,13 +1,13 @@
+import ContactContent from '../contact/ContactContent';
+import { FAQ } from '@/lib/data';
+import { Accordion } from '@/components/ui';
+import { OrderItems } from './OrderItems';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
-import { Bag, Bell, ChevronLeft, Phone, Pin, User, Wallet } from '@/components/Icons';
+import { Bag, Bell, ChevronLeft, Pin, User, Wallet } from '@/components/Icons';
 import { CustomerAddresses } from '@/components/storefront/LiveCheckout';
-import { ProductCard } from '@/components/storefront/cards';
-import { ProductGridSkeleton, Skeleton } from '@/components/Skeleton';
-import { listHomeProductRows } from '@/lib/catalog/home-products';
 import { customerOrderHref, isOrder, orderReference } from '@/lib/customer-orders';
 import { formatRetailToman, toFa } from '@/lib/format';
 import { publicUrl } from '@/lib/seo';
@@ -20,16 +20,6 @@ type Address = { id: string | number; fullName: string; fullAddress: string };
 const box = 'scroll-mt-44 rounded-2xl border border-gray-100 bg-white p-4';
 const amount = (order: { totalAmount: string; currency?: string }) => order.currency === 'IRR' && /^[0-9]+$/.test(order.totalAmount)
   ? formatRetailToman(order.totalAmount) + ' تومان' : '—';
-
-async function Recommendations() {
-  const rows = await listHomeProductRows();
-  const products = rows.find(row => row.slug === 'best-sellers' && row.products.length)?.products ?? rows.find(row => row.slug === 'newest')?.products ?? [];
-  if (!products.length) return null;
-  return <section className={box}>
-    <div className="mb-3 flex justify-between gap-2"><h2 className="font-bold">پیشنهاد فروشگاه</h2><Link href="/products" className="text-xs font-bold text-[#a33e3c]">مشاهدهٔ همه</Link></div>
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">{products.slice(0, 3).map(product => <ProductCard key={product.id} p={product} />)}</div>
-  </section>;
-}
 
 export default async function DashboardPage() {
   if (process.env.GITHUB_PAGES === '1') return <div className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center">
@@ -60,7 +50,7 @@ export default async function DashboardPage() {
   const addresses = addressData?.isSuccess && Array.isArray(addressData.data) ? addressData.data : null;
   const paid = orders?.filter(order => /^(paid|پرداخت[\s\u200c]*شده|پرداخت موفق|موفق)$/i.test(order.paymentStatus.trim())) ?? [];
   const recent = orders?.slice(0, 3) ?? [];
-  const profileFields = { firstName: field('firstName'), lastName: field('lastName'), email: field('email'), nationalCode: field('nationalCode'), phoneNumber: field('phoneNumber') };
+  const profileFields = { firstName: field('firstName'), lastName: field('lastName'), email: field('email'), nationalCode: field('nationalCode'), phoneNumber: field('phoneNumber') || field('userName') };
 
   const ordersPanel = (summary: boolean) => {
     const rows = summary ? recent : orders ?? [];
@@ -71,11 +61,16 @@ export default async function DashboardPage() {
           : <Link href="/dashboard/orders" className="text-xs font-bold text-[#a33e3c]">جست‌وجو با کد رهگیری</Link>}
       </div>
       {!rows.length && <p className="text-xs text-gray-600">{orders ? 'هنوز سفارشی ثبت نشده است.' : 'دریافت سفارش‌ها ممکن نشد.'}</p>}
-      {rows.map(order => <Link key={order.orderId} href={customerOrderHref(order)} className="flex items-center gap-2 border-t border-gray-100 py-2 text-xs">
-        <Bag className="size-7 shrink-0 rounded-lg bg-[#fbefef] p-1.5 text-[#a33e3c]" />
-        <span className="flex-1"><bdi className="font-bold">{orderReference(order)}</bdi><span className="block text-gray-600">{order.createdAt}</span></span>
-        <span className="text-left"><span className="block font-bold text-[#a33e3c]">{order.status}</span>{amount(order)}</span>
-      </Link>)}
+      {rows.map(order => <details key={order.orderId} className="group border-t border-gray-100">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 py-3 text-xs [&::-webkit-details-marker]:hidden">
+          <Bag className="size-7 shrink-0 rounded-lg bg-[#fbefef] p-1.5 text-[#a33e3c]" />
+          <span className="flex-1"><bdi className="font-bold">{orderReference(order)}</bdi><span className="block text-gray-600">{order.createdAt}</span></span>
+          <span className="text-left"><span className="block font-bold text-[#a33e3c]">{order.status}</span>{amount(order)}</span>
+          <span className="flex items-center gap-1 font-bold text-[#a33e3c]">جزئیات<ChevronLeft className="size-4 transition-transform group-open:-rotate-90" /></span>
+        </summary>
+        <OrderItems order={order} />
+        <Link href={customerOrderHref(order)} className="inline-block py-3 text-xs font-bold text-[#a33e3c] underline">پیگیری سفارش</Link>
+      </details>)}
     </section>;
   };
 
@@ -136,10 +131,7 @@ export default async function DashboardPage() {
           {transactionsPanel(true)}
         </div>
         {updatesPanel(true)}
-        <Suspense fallback={<div className={box}>
-          <Skeleton className="mb-3 h-4 w-32" />
-          <ProductGridSkeleton label="در حال دریافت پیشنهادهای فروشگاه" columns="grid-cols-2 md:grid-cols-3" count={3} />
-        </div>}><Recommendations /></Suspense>
+
       </div>,
       orders: ordersPanel(false),
       transactions: transactionsPanel(false),
@@ -150,7 +142,13 @@ export default async function DashboardPage() {
         </section>,
       wishlist: <section className={box}><h2 className="mb-3 font-bold">علاقه‌مندی‌ها</h2><AccountWishlist /></section>,
       profile: <section className={box}><h2 className="mb-3 font-bold">اطلاعات پروفایل</h2><ProfileForm {...profileFields} /></section>,
-      support: <section className={box}><h2 className="mb-3 flex items-center gap-2 font-bold"><Phone className="size-4 text-[#a33e3c]" />پشتیبانی</h2><p className="text-sm text-gray-600">برای سوال‌های مربوط به خرید و سفارش با پشتیبانی فروشگاه در تماس باشید.</p><div className="mt-4 flex flex-wrap gap-3 text-xs font-bold text-[#a33e3c]"><Link href="/contact">تماس با ما</Link><Link href="/faq">سوالات متداول</Link></div></section>,
+      support: <div className="min-w-0 space-y-4">
+        <ContactContent embedded />
+        <section className={box}>
+          <h2 className="mb-3 font-bold">سوالات متداول فروشگاه لیو</h2>
+          <Accordion items={FAQ} numbered />
+        </section>
+      </div>,
     }} />
   </div>;
 }

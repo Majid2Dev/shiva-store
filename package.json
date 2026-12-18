@@ -11,12 +11,15 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@neshan-maps-platform/mapbox-gl": "^1.1.5",
+    "leaflet": "^1.9.4",
     "next": "^16.5.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/node": "20.17.6",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",

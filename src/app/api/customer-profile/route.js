@@ -10,7 +10,11 @@ export async function GET() {
     const profile = await callLeeoApi('/v1/Authentication/GetProfile', {
       headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
     });
-    return reply({ signedIn: profile?.isSuccess === true && !!profile.data });
+    if (profile?.isSuccess !== true || !profile.data) return reply({ signedIn: false });
+    const fullName = [profile.data.firstName, profile.data.lastName]
+      .map(value => typeof value === 'string' ? value.trim() : '').filter(Boolean).join(' ');
+    const phoneNumber = profile.data.phoneNumber || profile.data.userName;
+    return reply({ signedIn: true, fullName, phoneNumber: /^09[0-9]{9}$/.test(phoneNumber) ? phoneNumber : '' });
   } catch (error) {
     if (error instanceof LeeoApiError && [401, 403].includes(error.status)) return reply({ signedIn: false });
     return reply({ signedIn: false }, 503);

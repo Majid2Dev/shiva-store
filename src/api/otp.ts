@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       return json({ message: 'پاسخ سرویس ورود معتبر نیست.' }, 502);
     }
     if (!payload.isSuccess) {
-      return json({ message: action === 'verify' ? 'کد تأیید معتبر نیست یا منقضی شده است.' : 'درخواست کد پذیرفته نشد.' }, 400);
+      return json({ message: action === 'verify' ? 'کد تأیید معتبر نیست یا منقضی شده است.' : 'ارسال کد تأیید ممکن نشد. کمی بعد دوباره تلاش کنید.' }, 400);
     }
     if (action === 'request') {
       if (!isObject(payload.data) || !payload.data.userId) return json({ message: 'پاسخ سرویس ورود معتبر نیست.' }, 502);
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof LeeoApiError && error.status === 429) return json({ message: 'درخواست‌های زیادی ثبت شده است. کمی بعد دوباره تلاش کنید.' }, 429);
     if (error instanceof LeeoApiError && [400, 401, 404, 422].includes(error.status)) {
-      return json({ message: action === 'verify' ? 'کد تأیید معتبر نیست یا منقضی شده است.' : 'درخواست کد پذیرفته نشد.' }, 400);
+      return json({ message: action === 'verify' ? 'کد تأیید معتبر نیست یا منقضی شده است.' : 'ارسال کد تأیید ممکن نشد. کمی بعد دوباره تلاش کنید.' }, 400);
     }
     return json({ message: 'سرویس ورود فعلاً در دسترس نیست.' }, 503);
   }

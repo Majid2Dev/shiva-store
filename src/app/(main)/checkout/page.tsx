@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { callLeeoApi, LeeoApiError } from '@/api/callLeeoApi';
-import { listCollections } from '@/lib/catalog/collections';
+import { purchaseSuggestions } from '@/lib/catalog/collections';
 import { publicUrl } from '@/lib/seo';
 import type { Basket } from '@/components/storefront/LiveCheckout';
 import { CheckoutForm } from './CheckoutForm';
@@ -34,6 +34,6 @@ export default async function CheckoutPage() {
     </div>;
   }
 
-  const recommendations = await listCollections('Checkout').catch(() => []);
+  const recommendations = await purchaseSuggestions('Checkout').catch(() => []);
   return <CheckoutForm initialBasket={basket} recommendations={recommendations} />;
 }

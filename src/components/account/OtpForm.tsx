@@ -52,7 +52,10 @@ export function OtpForm({ onClose, returnTo }: { onClose?: () => void; returnTo?
           setDigits(emptyCode());
           codeInputs.current[0]?.focus();
         }
-        setMessage(result.message ?? 'انجام درخواست ممکن نشد.');
+        const resendFailed = stage === 'code' && action === 'request' && response.status === 400;
+        setMessage(resendFailed
+          ? 'کد جدید ارسال نشد. اگر کد قبلی هنوز معتبر است، آن را وارد کنید یا کمی بعد دوباره تلاش کنید.'
+          : result.message ?? 'انجام درخواست ممکن نشد.');
         return;
       }
       if (action === 'verify') {
@@ -82,6 +85,7 @@ export function OtpForm({ onClose, returnTo }: { onClose?: () => void; returnTo?
       updated[start + offset] = digit;
     });
 
+    setMessage('');
     setDigits(updated);
     if (incoming && updated.every(Boolean)) {
       void submit('verify', updated.join(''));
@@ -142,7 +146,7 @@ export function OtpForm({ onClose, returnTo }: { onClose?: () => void; returnTo?
         </div>
       </fieldset>}
       {preview && <p className={hintClass}>ورود در پیش‌نمایش استاتیک در دسترس نیست.</p>}
-      {message && <p role="alert" className="text-[11px] text-red-700">{message}</p>}
+      {message && <p role="alert" className="text-[11px] leading-5 text-red-700">{message}</p>}
       <button type="submit" disabled={pending || preview} aria-busy={pending}
         className="w-full rounded-xl bg-[#e06d69] py-3 text-sm font-bold text-white shadow-lg shadow-[#e06d69]/25 transition-colors hover:bg-[#d45853] disabled:opacity-60">
         <PendingLabel pending={pending} label="در حال بررسی">{stage === 'phone' ? 'دریافت کد ورود' : 'تأیید و ورود'}</PendingLabel>

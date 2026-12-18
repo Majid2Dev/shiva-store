@@ -1,11 +1,14 @@
 'use client';
 
+import { useFormValidation } from '@/components/useFormValidation';
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { Bag, ChevronLeft, Clock, Lock, Phone, Refresh, Trash, Truck } from '@/components/Icons';
 import { CartLinesSkeleton, CartSummarySkeleton, Skeleton } from '@/components/Skeleton';
 import { formatRetailToman, toFa } from '@/lib/format';
 import { productHref } from '@/lib/product-href';
+import { PurchaseSuggestions } from './PurchaseSuggestions';
 import type { Collection } from '@/lib/catalog/collections';
 import { maxCartQuantity, useGuestCart, type GuestLine } from './GuestCart';
 
@@ -63,6 +66,7 @@ export function CartContents({ compact = false, onNavigate }: { compact?: boolea
 
 export function CartSummary({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { ready, lines: allLines } = useGuestCart();
+  const validation = useFormValidation();
   const [couponMessage, setCouponMessage] = useState('');
   if (!ready) return <CartSummarySkeleton />;
   const lines = allLines.filter(line => !line.excluded);
@@ -79,14 +83,16 @@ export function CartSummary({ compact = false, onNavigate }: { compact?: boolean
       <div className="flex justify-between gap-2"><dt className="text-gray-500">هزینه ارسال</dt><dd className="text-emerald-700">محاسبه در مرحله بعد</dd></div>
     </dl>
     {!compact && <>
-      <form className="mt-3 flex gap-2 border-t border-gray-100 pt-3" onSubmit={event => {
+      <form noValidate className="mt-3 flex gap-2 border-t border-gray-100 pt-3" onSubmit={event => {
         event.preventDefault();
+        if (!validation.validate(event)) return;
         setCouponMessage('اعمال کد تخفیف در خرید آنلاین فعلاً در دسترس نیست.');
       }}>
-        <input aria-label="کد تخفیف" placeholder="کد تخفیف" required maxLength={64}
+        <input {...validation.field('coupon', 'کد تخفیف')} aria-label="کد تخفیف" placeholder="کد تخفیف" required maxLength={64}
           onChange={() => setCouponMessage('')} className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-xs" />
         <button className="rounded-lg bg-[#1d2f4d] px-3 py-2 text-xs font-bold text-white">اعمال</button>
       </form>
+      {validation.error('coupon')}
       {couponMessage && <p role="status" className="mt-2 text-xs text-gray-600">{couponMessage}</p>}
     </>}
     {!compact && <p className="mt-3 flex justify-between border-t border-gray-100 pt-3 text-sm font-bold"><span>جمع فعلی</span><span className="text-[#a33e3c]">{format(payable)}</span></p>}
@@ -107,7 +113,8 @@ export function CartView({ recommendations }: { recommendations: Collection[] })
         {count > 0 && <button type="button" className="text-gray-500 hover:text-red-600" onClick={cart.clear}>خالی کردن سبد</button>}
       </div>
     </div>
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <PurchaseSuggestions collections={recommendations} cart />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-3">
         <div className="rounded-2xl bg-white px-4 py-3 text-xs font-bold">
           {!cart.ready ? <Skeleton className="h-4 w-28" /> : <label className="flex items-center gap-2">
@@ -126,21 +133,7 @@ export function CartView({ recommendations }: { recommendations: Collection[] })
             <button type="button" onClick={() => cart.restore(line)} className="rounded-lg bg-white px-3 py-2 font-bold">انتقال به سبد</button>
           </div>)}
         </section>}
-        {recommendations.map(collection => <section key={collection.slug} className={panel}>
-          <h2 className="mb-3 text-sm font-bold">{collection.title}</h2>
-          <div className="grid gap-2 sm:grid-cols-2">{collection.products.filter(product => product.live?.available).map(product => (
-            <article key={product.id} className="flex items-center gap-3 rounded-xl border border-gray-100 p-2 text-xs">
-              <Link href={productHref(product, product.collectionVariantId)}><img src={product.img} alt="" loading="lazy" className="size-14 rounded-lg object-cover" /></Link>
-              <div className="min-w-0 flex-1"><Link href={productHref(product, product.collectionVariantId)} className="block truncate font-bold">{product.name}</Link>
-                {product.live?.priceIrr && <p className="mt-1 font-bold text-[#a33e3c]">{format(amount(product.live.priceIrr))}</p>}
-                {product.simpleCartVariantId && <button type="button" className="mt-1 underline" onClick={() => cart.add({
-                  productId: String(product.id), variantId: product.simpleCartVariantId!, name: product.name, slug: product.slug,
-                  image: product.img, quantity: 1, price: product.live?.priceIrr, originalPrice: product.live?.originalIrr,
-                })}>افزودن به سبد</button>}
-              </div>
-            </article>
-          ))}</div>
-        </section>)}
+
       </div>
       <aside className="space-y-3 lg:self-start">
         <CartSummary />

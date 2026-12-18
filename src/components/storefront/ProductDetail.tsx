@@ -7,7 +7,7 @@ import { useOfferExpiry } from '@/lib/catalog/use-offer-expiry';
 import type { Product } from '@/lib/catalog/preview';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
-import { useGuestCart } from '@/components/cart/GuestCart';
+import { maxCartQuantity, useGuestCart } from '@/components/cart/GuestCart';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Countdown, QtyStepper, Stars } from '@/components/ui';
 import { ProductFeedback } from '@/components/storefront/ProductFeedback';
@@ -65,7 +65,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
   const gallery = p.gallery ?? [p.img, PRODUCTS[0].img, PRODUCTS[3].img, PRODUCTS[6].img, PRODUCTS[8].img];
   const [img, setImg] = useState(0);
   const zoomDialog = useRef<HTMLDialogElement>(null);
-  const purchaseButton = useRef<HTMLButtonElement>(null);
+  const purchaseButton = useRef<HTMLDivElement>(null);
   const [showDesktopPurchaseBar, setShowDesktopPurchaseBar] = useState(false);
 
   useEffect(() => {
@@ -86,16 +86,16 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
   const [specsOpen, setSpecsOpen] = useState(true);
 
   const axes = catalog ? variantAxes(catalog.variants) : [];
-  const [selection, setSelection] = useState<VariantSelection>(() => {
-    const initial = catalog?.variants.find(item => item.id === initialVariantId);
-    if (initial) return Object.fromEntries(initial.options.map(option => [String(option.attributeId), String(option.optionId)]));
-    const colorAxis = axes[0]?.color ? axes[0] : undefined;
-    const available = catalog?.variants.find(item => item.product.live?.available);
-    const option = available?.options.find(item => String(item.attributeId) === colorAxis?.id);
-    return colorAxis && option ? { [colorAxis.id]: String(option.optionId) } : {};
-  });
+  const [manualSelection, setSelection] = useState<VariantSelection>();
+  const cartVariant = guestCart.lines.find(line => line.productId === String(p.id));
+  const initial = catalog?.variants.find(item => item.id === initialVariantId)
+    ?? catalog?.variants.find(item => item.id === cartVariant?.variantId)
+    ?? catalog?.variants.find(item => item.product.live?.available);
+  const selection: VariantSelection = manualSelection ?? Object.fromEntries(
+    (initial?.options ?? []).map(option => [String(option.attributeId), String(option.optionId)])
+  );
   const nextAxis = axes.find(axis => selection[axis.id] === undefined);
-  const selected = !nextAxis ? catalog?.variants.find(item => matches(item, selection)) : undefined;
+  const selected = nextAxis ? undefined : manualSelection ? catalog?.variants.find(item => matches(item, selection)) : initial;
   const previewOffer = catalog?.variants.find(item => item.product.live?.available && matches(item, selection));
   const offer = (selected ?? previewOffer)?.product;
   const current = catalog ? offer ?? p : p;
@@ -106,7 +106,19 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
   }, [expired, router]);
   const discount = expired ? 0 : current.discount;
   const available = catalog?.variants.some(item => item.product.live?.available);
-  const maxQty = catalog ? selected?.product.stock || 1 : 4;
+  const inCart = guestCart.lines.find(line => line.variantId === selected?.id)?.quantity ?? 0;
+  const maxQty = catalog ? Math.min(selected?.product.stock || maxCartQuantity, maxCartQuantity) : 4;
+  const quantity = inCart || Math.min(qty, maxQty);
+  function changeQuantity(value: number) {
+    if (!selected || !inCart) return setQty(value);
+    try {
+      guestCart.quantity(selected.id, value);
+      setQty(1);
+      if (!value) notify('از سبد خرید حذف شد');
+    } catch {
+      notify('ذخیرهٔ سبد خرید ممکن نشد.');
+    }
+  }
   const pickedColor = axes.find(axis => axis.color);
   const pickedSize = axes.find(axis => /size|سایز/i.test(axis.label));
   const colorLabel = pickedColor ? pickedColor.options.get(selection[pickedColor.id])?.optionLabel : undefined;
@@ -122,9 +134,10 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
       else if (selected?.product.live?.available && !adding && !expired) {
         setAdding(true);
         try {
-          guestCart.add({ productId: String(p.id), variantId: selected.id, quantity: qty, name: p.name, slug: p.slug,
+          guestCart.add({ productId: String(p.id), variantId: selected.id, quantity, name: p.name, slug: p.slug,
             image: p.img, price: selected.product.live.priceIrr, originalPrice: selected.product.live.originalIrr,
             detail: [selected.product.code, colorLabel, sizeLabel].filter(Boolean).join(' · ') });
+          setQty(1);
           notify('به سبد اضافه شد');
         } catch {
           notify('ذخیرهٔ سبد خرید ممکن نشد.');
@@ -152,6 +165,29 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
     });
     setWarn(false);
   };
+
+  const unavailable = expired || Boolean(catalog && (!guestCart.ready || !available || (selected && !selected.product.live?.available)));
+  const controls = (compact: boolean) => catalog && !guestCart.ready ? (
+    <span role="status" className="p-3 text-xs text-gray-500">بررسی سبد خرید…</span>
+  ) : (
+    <>
+      <QtyStepper small={compact} value={quantity} removable={inCart > 0}
+        onChange={changeQuantity} max={unavailable ? quantity : maxQty} />
+      {inCart ? (
+        <Link href="/cart" className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-50 px-2 text-xs font-bold text-emerald-800 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100">
+          <Check className="h-4 w-4" />
+          <span role="status">{compact ? 'در سبد' : 'در سبد خرید'}</span>
+          {!compact && <span className="text-[10px] underline">مشاهده سبد</span>}
+        </Link>
+      ) : (
+        <button type="button" onClick={addToCart} disabled={adding || unavailable}
+          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#e06d69] px-3 text-xs font-bold text-white shadow-lg shadow-[#e06d69]/25 hover:bg-[#d45853] disabled:opacity-50">
+          <Bag className="h-4 w-4" />
+          {compact ? 'افزودن به سبد' : 'افزودن به سبد خرید'}
+        </button>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -371,17 +407,8 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
             {catalog?.datasheetUrl && !pickedSize && <a href={catalog.datasheetUrl} className="mt-3 inline-block text-xs text-[#a33e3c]">دیتاشیت محصول (PDF)</a>}
 
             {/* خرید */}
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <QtyStepper value={qty} onChange={setQty} max={maxQty} />
-              <button
-                ref={purchaseButton}
-                onClick={addToCart}
-                disabled={adding || expired || Boolean(catalog && !available)}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#e06d69] px-4 py-3 text-xs font-bold text-white shadow-lg shadow-[#e06d69]/25 transition-colors hover:bg-[#d45853]"
-              >
-                <Bag className="h-4 w-4" />
-                افزودن به سبد خرید
-              </button>
+            <div ref={purchaseButton} className="mt-6 flex flex-wrap items-center gap-2">
+              {controls(false)}
             </div>
 
             {/* مزیت‌ها */}
@@ -572,8 +599,8 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
       {/* نوار چسبان پایین */}
       <div className={`fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 md:bottom-4 mx-auto max-w-[560px] overflow-hidden rounded-2xl border border-gray-100 bg-white/95 shadow-xl backdrop-blur ${showDesktopPurchaseBar ? '' : 'lg:hidden'}`}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2">
-          <div className="flex items-center gap-3">
-            <img src={p.img} alt="" className="h-9 w-8 rounded-lg object-cover" />
+          <div className="flex min-w-0 items-center gap-2">
+            <img src={p.img} alt="" className="hidden h-9 w-8 rounded-lg object-cover min-[360px]:block" />
             <div>
               <p className="line-clamp-1 text-[11px] font-bold text-gray-800">{p.name}</p>
               <p className="text-[9px] text-gray-400">
@@ -581,16 +608,9 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="hidden text-[13px] font-extrabold text-[#e06d69] sm:block">{displayPrice && displayPrice + ' تومان'}</span>
-            <button
-              onClick={addToCart}
-                disabled={adding || expired || Boolean(catalog && !available)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#e06d69] px-4 py-2.5 text-[11px] font-bold text-white"
-            >
-              <Bag className="h-3.5 w-3.5" />
-              افزودن به سبد
-            </button>
+            {controls(true)}
           </div>
         </div>
       </div>

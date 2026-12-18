@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { faNum, toFa } from '@/lib/format';
-import { ChevronDown, Minus, Plus, Star } from '@/components/Icons';
+import { ChevronDown, Minus, Plus, Star, Trash } from '@/components/Icons';
 
 /* ---------------- ستاره‌ها ---------------- */
 export function Stars({ value = 5, className = 'w-3 h-3', gap = 'gap-0.5' }: { value?: number; className?: string; gap?: string }) {
@@ -190,26 +190,30 @@ export function QtyStepper({
   value,
   onChange,
   max = 9,
+  removable = false,
   small = false,
 }: {
   value: number;
   onChange: (v: number) => void;
   max?: number;
+  removable?: boolean;
   small?: boolean;
 }) {
   return (
     <div className={`flex items-center overflow-hidden rounded-lg bg-[#f1f1f4] ${small ? '' : 'rounded-xl'}`}>
       <button
-        onClick={() => onChange(Math.max(1, value - 1))}
-        className={`flex items-center justify-center text-gray-600 transition-colors hover:bg-white ${small ? 'h-7 w-7' : 'h-10 w-10'}`}
-        aria-label="کاهش"
+        disabled={!removable && value <= 1}
+        onClick={() => onChange(value - 1)}
+        className={`flex items-center justify-center text-gray-600 transition-colors hover:bg-white disabled:opacity-35 ${small ? 'h-7 w-7' : 'h-10 w-10'}`}
+        aria-label={removable && value === 1 ? "حذف از سبد" : "کاهش"}
       >
-        <Minus className={small ? 'h-3 w-3' : 'h-4 w-4'} />
+        {removable && value === 1 ? <Trash className="h-4 w-4 text-coral" /> : <Minus className={small ? 'h-3 w-3' : 'h-4 w-4'} />}
       </button>
-      <span className={`text-center font-bold ${small ? 'min-w-[20px] text-xs' : 'min-w-[34px] text-sm'}`}>{toFa(value)}</span>
+      <span aria-live="polite" className={`text-center font-bold ${small ? 'min-w-[20px] text-xs' : 'min-w-[34px] text-sm'}`}>{toFa(value)}</span>
       <button
-        onClick={() => onChange(Math.min(max, value + 1))}
-        className={`flex items-center justify-center text-gray-600 transition-colors hover:bg-white ${small ? 'h-7 w-7' : 'h-10 w-10'}`}
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+        className={`flex items-center justify-center text-gray-600 transition-colors hover:bg-white disabled:opacity-35 ${small ? 'h-7 w-7' : 'h-10 w-10'}`}
         aria-label="افزایش"
       >
         <Plus className={small ? 'h-3 w-3' : 'h-4 w-4'} />

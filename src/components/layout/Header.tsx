@@ -395,7 +395,7 @@ export default function Header() {
               className="hidden shrink-0 items-center gap-2 rounded-lg bg-[#e06d69] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d45853] sm:flex md:px-5 md:py-2.5 md:text-sm"
             >
               <User className="h-4 w-4" aria-hidden="true" />
-              <span className="whitespace-nowrap">{account.label}</span>
+              <span className="max-w-36 truncate" title={account.label}>{account.label}</span>
             </Link>}
           </div>
         </div>
@@ -433,14 +433,14 @@ export default function Header() {
             ))}
 
             <li>
-              <Link href="/products" className="transition-colors hover:text-[#e06d69]">
+              <Link href="/products?onSale=true" className="transition-colors hover:text-[#e06d69]">
                 تخفیفات امروز
               </Link>
             </li>
             <li>
               <Link href="/products" className="flex items-center gap-1 text-[#e06d69] transition-opacity hover:opacity-80">
                 <Star className="h-3.5 w-3.5" />
-                ارسال رایگان
+                مشاهده محصولات
               </Link>
             </li>
           </ul>

@@ -1,4 +1,20 @@
+type OrderItem = {
+  productId: string | number;
+  variantId?: string | number | null;
+  productName?: string | null;
+  productSlug?: string | null;
+  productImage?: string | null;
+  sku?: string | null;
+  options?: { attributeId: string | number; attributeLabel: string; optionLabel: string }[] | null;
+  numberOfRequest: number;
+  staticPrice: string;
+  payableUnitPrice?: string | null;
+  lineAmount?: string | null;
+  appliedDiscountPercentage?: number | null;
+};
+
 export type OrderSummary = {
+  items?: OrderItem[];
   orderId: string; orderNumber: string; orderReference?: string; status: string; paymentStatus: string;
   currency?: string; totalAmount: string; createdAt?: string;
 };

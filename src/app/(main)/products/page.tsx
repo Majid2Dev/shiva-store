@@ -6,7 +6,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return { title: 'فروشگاه', alternates: { canonical: '/products/' }, ...(search && { robots: { index: false, follow: true } }) };
 }
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ categoryId?: string; search?: string }> }) {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ onSale?: string; categoryId?: string; search?: string }> }) {
   const preview = process.env.GITHUB_PAGES === '1';
   const query = preview ? {} : await searchParams;
   const search = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
@@ -14,7 +14,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const categories = preview ? [] : await getCategories().catch(() => []);
   return (
     <>
-      <ShopBody key={JSON.stringify([initialCategory, search])} categories={categories} initialCategory={initialCategory} initialSearch={search} />
+      <ShopBody key={JSON.stringify([initialCategory, search, query.onSale])} saleOnly={query.onSale === 'true'} categories={categories} initialCategory={initialCategory} initialSearch={search} />
       <section className="mx-auto max-w-7xl px-4 py-8">
         <div className="rounded-[2rem] bg-white p-6 text-center md:p-8">
           <h2 className="text-lg font-black text-gray-800">همه کالکشن‌های فروشگاه لیو</h2>

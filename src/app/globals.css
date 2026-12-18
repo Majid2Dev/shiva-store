@@ -94,3 +94,8 @@ input[type='number'] {
   background: #d9d9df;
   border-radius: 9999px;
 }
+
+form :is(input, textarea)[aria-invalid="true"] {
+  border-color: #b91c1c;
+  outline: 1px solid #b91c1c;
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { maxCartQuantity, useGuestCart } from '@/components/cart/GuestCart';
 import Link from 'next/link';
 import { productHref } from '@/lib/product-href';
 import { useOfferExpiry } from '@/lib/catalog/use-offer-expiry';
@@ -9,6 +10,71 @@ import { faNum, formatRetailToman, oldPrice, toFa } from '@/lib/format';
 import { useShop } from '@/components/cart/ShopProvider';
 import { Badge, Price, Progress, Stars } from '@/components/ui';
 import { Bag, ChevronLeft, Heart, HeartFill, Plus, Star } from '@/components/Icons';
+
+export function QuickBuy({ p }: { p: Product }) {
+  const cart = useGuestCart();
+  const { notify } = useShop();
+  const live = p.live;
+  const expired = useOfferExpiry(live?.offerEnd);
+  const id = live?.variantId;
+  const lines = cart.lines.filter(line => line.productId === String(p.id));
+  const limit = Math.min(maxCartQuantity, p.stock || maxCartQuantity);
+  const disabled = !cart.ready || !live?.available || !id || !live.priceIrr || expired;
+
+  function updateQuantity(variantId: string, value: number) {
+    try {
+      cart.quantity(variantId, value);
+    } catch {
+      notify('ذخیرهٔ سبد خرید ممکن نشد.');
+    }
+  }
+
+  if (lines.length) return <div className="mt-2 w-full space-y-1">
+    {lines.length > 1 && <p className="text-xs font-bold text-gray-700">
+      مجموع در سبد: {toFa(lines.reduce((sum, line) => sum + line.quantity, 0))}
+    </p>}
+    {lines.map(({ variantId, detail, quantity }) => {
+      const current = variantId === id;
+      const label = (current && live?.selection) || detail || 'گزینهٔ ' + toFa(variantId);
+      const canIncrease = current ? !disabled && quantity < limit : quantity < maxCartQuantity;
+      return <div key={variantId} role="group" aria-label={label}>
+        <Link href={productHref(p, variantId)} title={label}
+          className="block h-6 truncate text-[11px] text-gray-600 hover:text-coral">
+          {label}
+        </Link>
+        <div className="flex h-10 items-center justify-between rounded-xl border border-coral font-bold text-coral">
+          <button type="button" className="h-full w-10 disabled:opacity-40" aria-label="افزایش تعداد"
+            disabled={!canIncrease} onClick={() => updateQuantity(variantId, quantity + 1)}>+</button>
+          <span aria-live="polite">{toFa(quantity)}</span>
+          <button type="button" className="h-full w-10" aria-label={quantity === 1 ? 'حذف از سبد' : 'کاهش تعداد'}
+            onClick={() => updateQuantity(variantId, quantity - 1)}>−</button>
+        </div>
+      </div>;
+    })}
+  </div>;
+
+  function add() {
+    if (disabled || !id || !live) return;
+    try {
+      cart.add({ productId: String(p.id), variantId: id, quantity: 1, name: p.name,
+        image: p.img, slug: p.slug, price: live.priceIrr, originalPrice: live.originalIrr,
+        detail: [p.code, live.selection].filter(Boolean).join(' · ') });
+      notify('به سبد اضافه شد');
+    } catch {
+      notify('ذخیرهٔ سبد خرید ممکن نشد.');
+    }
+  }
+
+  return <div className="mt-2 w-full">
+    <Link href={productHref(p, id)} className="block h-6 truncate text-[11px] text-gray-600 hover:text-coral" title={live?.selection}>
+      {live?.selection}
+    </Link>
+    <button type="button" disabled={disabled} onClick={add}
+      className="h-10 w-full rounded-xl bg-[#e06d69] text-[11px] font-bold text-white hover:bg-[#d45853] disabled:bg-gray-200 disabled:text-gray-500">
+      {expired ? 'پایان تخفیف' : !live?.available || !id || !live.priceIrr ? 'ناموجود' : 'افزودن به سبد خرید'}
+    </button>
+  </div>;
+}
 
 export function ProductPrice({ product, size = 'md', showOriginal = true }: {
   product: Product; size?: 'sm' | 'md' | 'lg'; showOriginal?: boolean;
@@ -29,9 +95,11 @@ export function ProductPrice({ product, size = 'md', showOriginal = true }: {
 /* ---------- کارت تازه‌ترین‌ها (خانه کلاسیک) ---------- */
 export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: boolean }) {
   const { wishlist, toggleWish } = useShop();
+  const cart = useGuestCart();
+  const inCart = p.live && cart.lines.some(line => line.productId === String(p.id));
   const liked = wishlist.includes(p.id);
   const expired = useOfferExpiry(p.live?.offerEnd);
-  const href = productHref(p, p.collectionVariantId);
+  const href = productHref(p, p.collectionVariantId ?? p.live?.variantId);
   const badges = p.badges ?? (p.badge ? [p.badge] : []);
   const colors = [...new Map(p.colors.map(color => [color.hex.toLowerCase(), color])).values()];
   const overflow = colors.length > 4 ? colors.length - 3 : 0;
@@ -69,7 +137,12 @@ export function ProductCard({ p, showPrice = true }: { p: Product; showPrice?: b
           ))}
           {overflow > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-50 px-1 text-[9px] text-gray-500 ring-1 ring-gray-200">+{toFa(overflow)}</span>}
         </div>
-        {showPrice && (
+        {showPrice && (p.live?.variantId || inCart) ? (
+          <div className="mt-auto border-t border-gray-100 pt-3">
+            <div className="flex min-h-9 items-end"><ProductPrice product={p} /></div>
+            <QuickBuy p={p} />
+          </div>
+        ) : showPrice && (
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
             <ProductPrice product={p} />
             <Link href={href} aria-label={'انتخاب محصول ' + p.name}
@@ -89,7 +162,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
   const liked = wishlist.includes(p.id);
   const out = p.live ? !p.live.available : p.stock === 0;
   const expired = useOfferExpiry(p.live?.offerEnd);
-  const href = productHref(p, p.collectionVariantId);
+  const href = productHref(p, p.collectionVariantId ?? p.live?.variantId);
   const discountBadge = !expired && p.discount > 0 ? (
     <span className="rounded-full bg-[#a33e3c] px-2.5 py-1 text-[10px] font-bold text-white">٪{toFa(p.discount)} تخفیف</span>
   ) : null;
@@ -115,7 +188,7 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
           {discountBadge && <span className="absolute right-2 top-2 z-10">{discountBadge}</span>}
           {out && <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-bold text-gray-600">ناموجود</span>}
         </Link>
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-[#e06d69]">{p.brand}</span>
             <div className="flex items-center gap-1 text-[10px] text-gray-400">
@@ -126,9 +199,9 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
             {p.name}
           </Link>
           <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-gray-400">{p.desc}</p>
-          <div className="mt-auto flex items-center justify-between pt-2">
+          <div className="mt-auto flex flex-col-reverse items-end pt-2">
             {p.live ? (
-              <Link href={href} className="rounded-xl bg-[#e06d69] px-4 py-2 text-[11px] font-bold text-white">مشاهده محصول</Link>
+              <QuickBuy p={p} />
             ) : <button
               onClick={onAdd}
               disabled={out}
@@ -188,12 +261,12 @@ export function ShopCard({ p, view = 'grid' }: { p: Product; view?: 'grid' | 'li
         <Link href={href} className="line-clamp-1 text-[13px] font-bold text-gray-800 hover:text-[#e06d69]">
           {p.name}
         </Link>
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-[10px] text-gray-400">{p.brand}</span>
+        <div className="mt-auto flex min-h-11 items-end justify-between gap-1 pt-2">
+          <span className="truncate text-[10px] text-gray-400">{p.brand}</span>
           <ProductPrice product={p} size="sm" />
         </div>
         {p.live ? (
-          <Link href={href} className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#e06d69] py-2.5 text-[11px] font-bold text-white">مشاهده محصول</Link>
+          <QuickBuy p={p} />
         ) : <button
           onClick={onAdd}
           disabled={out}
@@ -236,7 +309,7 @@ export function MarketCard({ p }: { p: Product }) {
           {p.stock > 0 && p.stock <= 5 ? (
             <span className="rounded bg-amber-50 px-1.5 py-0.5 font-bold text-amber-600">تنها {toFa(p.stock)} عدد</span>
           ) : (
-            <span className="font-bold text-emerald-600">ارسال رایگان</span>
+            <span className="font-bold text-emerald-600">امکان دریافت حضوری</span>
           )}
         </div>
         <div className="mt-auto flex items-end justify-between pt-3">

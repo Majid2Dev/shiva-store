@@ -30,7 +30,7 @@ export default function Footer() {
       setDone(true);
       setErr('');
     } else {
-      setErr('ایمیل معتبر وارد کنید');
+      setErr('ایمیل را به شکل name@example.com وارد کنید.');
     }
   };
 
@@ -57,13 +57,13 @@ export default function Footer() {
                 <div className="relative flex-1">
                   <input
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); setErr(''); }}
                     placeholder="ایمیل شما"
                     className={`w-full rounded-xl border bg-white px-4 py-3 text-sm outline-none transition-all focus:border-[#e06d69] focus:ring-4 focus:ring-[#e06d69]/10 ${
                       err ? 'border-red-300' : 'border-gray-200'
                     }`}
                   />
-                  {err && <p className="absolute -bottom-5 right-0 text-[10px] text-red-500">{err}</p>}
+                  {err && <p role="alert" className="absolute -bottom-5 right-0 text-[10px] text-red-500">{err}</p>}
                 </div>
                 <button type="submit" className="shrink-0 rounded-xl bg-[#e06d69] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#d45853]">
                   عضویت

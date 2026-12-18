@@ -85,7 +85,10 @@ export function toProduct(row: Row): Product | null {
     badges: row.badges?.filter(code => code === 'new' || code === 'best'),
     img: imageUrl(row.mainImage) ?? basePath + '/product-placeholder.svg',
     colors, sizes: [], material: '', season: '', desc: row.shortDescription ?? '',
-    live: { available, priceIrr: expired ? undefined : priceIrr, originalIrr: discounted ? originalIrr : undefined,
+    live: { available,
+      variantId: offer?.currency === 'IRR' && /^[1-9]\d*$/.test(String(variant?.id)) ? String(variant?.id) : undefined,
+      selection: options(variant).map(o => o.optionLabel).filter(Boolean).join(' · '),
+      priceIrr: expired ? undefined : priceIrr, originalIrr: discounted ? originalIrr : undefined,
       offerEnd: discounted ? offerEnd : undefined },
   };
 }

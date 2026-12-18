@@ -44,7 +44,7 @@ export function NotFoundCard() {
               { t: 'کت جین', h: '/products' },
               { t: 'ست بافت', h: '/products' },
               { t: 'کفش ورزشی', h: '/products' },
-              { t: 'تخفیفات امروز', h: '/products' },
+              { t: 'تخفیفات امروز', h: '/products?onSale=true' },
               { t: 'کالکشن پاییزه', h: '/home-editorial' },
             ].map((c) => (
               <Link

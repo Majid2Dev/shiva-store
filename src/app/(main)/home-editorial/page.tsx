@@ -76,8 +76,8 @@ export default function HomeEditorial() {
                   <Truck className="h-3.5 w-3.5 text-[#e06d69]" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-extrabold text-gray-800">ارسال رایگان</p>
-                  <p className="text-[9px] text-gray-400">خرید بالای ۵۰۰ هزار تومان</p>
+                  <p className="text-[10px] font-extrabold text-gray-800">دریافت حضوری</p>
+                  <p className="text-[9px] text-gray-400">بدون هزینهٔ ارسال</p>
                 </div>
               </div>
 

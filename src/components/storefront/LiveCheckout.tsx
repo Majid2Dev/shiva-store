@@ -1,65 +1,119 @@
 'use client';
 
-import { productHref } from '@/lib/product-href';
+import { useFormValidation } from '@/components/useFormValidation';
+import { normalizeDigits } from '@/lib/normalize-digits';
+
+import { DeliveryMap, type Location } from './DeliveryMap';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useCustomerSession } from '@/components/account/CustomerSession';
 import { useGuestCart } from '@/components/cart/GuestCart';
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle, Lock, Pin, Shield, Truck, Wallet } from '@/components/Icons';
+import { CheckCircle, Lock, Pin, Plus, Shield, Truck, Wallet } from '@/components/Icons';
 import { CartSummarySkeleton, PendingLabel, Skeleton, SkeletonGroup } from '@/components/Skeleton';
 import { commerce } from '@/lib/commerce-client';
 import { formatRetailToman, toFa } from '@/lib/format';
 
 type Line = { productId: string | number; variantId: string | number; productName?: string; quantity: number; issue?: string; lineAmount?: string };
-export type Basket = { items: Line[]; totalAmount?: string; subtotal?: string; discount?: string; quoteToken?: string; issue?: string };
-type Address = { id: string | number; fullAddress: string; fullName: string };
-type Receipt = { orderId: string; orderReference?: string; paymentState: string };
+export type Basket = { deliveryFee?: string; freeFromIrr?: string; items: Line[]; totalAmount?: string; subtotal?: string; discount?: string; quoteToken?: string; issue?: string };
+type Details = { latitude: number; longitude: number; street?: string; label: string; plaque: string; floor: string; unit: string; emergencyPhone: string };
+type Address = { id: string | number; fullName: string; fullAddress: string; phoneNumber?: string; zipCode?: string;
+  isMain?: boolean; provice?: string; city?: string; details?: Details | null };
+type Receipt = { trackingNumber?: string; orderId: string; orderReference?: string; paymentState: string };
 const addressControl = 'w-full rounded-xl border border-gray-200 bg-[#f7f7f8] px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-[#e06d69] focus:bg-white focus:ring-4 focus:ring-[#e06d69]/10 disabled:opacity-60';
 
 const addressFields = [
   { name: 'fullName', label: 'نام و نام خانوادگی گیرنده', autoComplete: 'name' },
   { name: 'phoneNumber', label: 'شماره موبایل', autoComplete: 'tel-national', inputMode: 'tel', placeholder: '۰۹xxxxxxxxx' },
-  { name: 'provice', label: 'استان', autoComplete: 'address-level1' },
-  { name: 'city', label: 'شهر', autoComplete: 'address-level2' },
   { name: 'zipCode', label: 'کد پستی', autoComplete: 'postal-code', inputMode: 'numeric' },
+  { name: 'plaque', label: 'پلاک', autoComplete: 'off' },
+  { name: 'floor', label: 'طبقه', autoComplete: 'off', placeholder: 'مثلاً همکف' },
+  { name: 'unit', label: 'واحد', autoComplete: 'off' },
+  { name: 'emergencyPhone', label: 'تلفن اضطراری', autoComplete: 'off', inputMode: 'tel' },
 ] as const;
 
 const price = (amount?: string) => amount && /^[0-9]+$/.test(amount) ? formatRetailToman(amount) + ' تومان' : '—';
 
-export function AddressForm({ onSaved }: { onSaved: () => void }) {
+function AddressForm({ initial, onSaved, onCancel }: { initial?: Address; onSaved: () => void; onCancel?: () => void }) {
+  const details = initial?.details;
+  const [savedLocation] = useState<Location | undefined>(() => {
+    if (!initial || !details) return;
+    const prefix = details.label ? details.label + '، ' : '';
+    const street = details.street || initial.fullAddress.slice(initial.fullAddress.startsWith(prefix) ? prefix.length : 0).split('، پلاک ')[0];
+    return { latitude: details.latitude, longitude: details.longitude, city: initial.city || '',
+      provice: initial.provice || '', fullAddress: street };
+  });
+  const validation = useFormValidation();
+  const { fullName, phoneNumber } = useCustomerSession();
+  const [location, setLocation] = useState<Location | undefined>(savedLocation);
+  const [title, setTitle] = useState(details?.label || '');
+  const defaults = { ...details, fullName: initial?.fullName ?? fullName, phoneNumber: initial?.phoneNumber ?? phoneNumber, zipCode: initial?.zipCode };
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
-  return <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={async event => {
+  return <form noValidate className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={async event => {
     event.preventDefault();
+    setMessage('');
+    if (!validation.validate(event)) return;
+    if (!location) { setMessage('ابتدا محل تحویل را روی نقشه تأیید کنید.'); return; }
     if (pending) return;
     const form = event.currentTarget;
     setPending(true);
-    setMessage('');
     try {
-      const result = await commerce<{ isSuccess: boolean }>('', { action: 'address', ...Object.fromEntries(new FormData(form)) });
+      const data = new FormData(form);
+      for (const key of ['phoneNumber', 'zipCode', 'emergencyPhone']) data.set(key, normalizeDigits(String(data.get(key)).trim()));
+      const result = await commerce<{ isSuccess: boolean }>('', { action: 'address', userAddressId: initial && String(initial.id), ...location, ...Object.fromEntries(data) });
       if (!result.isSuccess) throw new Error('address');
       form.reset();
+      const container = form.closest('details');
+      if (container) container.open = false;
+      setLocation(undefined);
+      setTitle('');
       setMessage('نشانی ثبت شد.');
       onSaved();
-    } catch { setMessage('ثبت نشانی ممکن نشد. مشخصات را بررسی کنید.'); }
+    } catch { setMessage('ذخیرهٔ نشانی ممکن نشد. مشخصات را بررسی کنید.'); }
     finally { setPending(false); }
   }}>
-    {addressFields.map(field => (
-      <label key={field.name} className="grid gap-1.5 text-xs font-bold text-gray-700">
-        <span>{field.label} <span aria-hidden="true" className="text-[#a33e3c]">*</span></span>
-        <input required name={field.name} autoComplete={field.autoComplete} maxLength={100} disabled={pending}
-          className={addressControl}
-          {...('inputMode' in field ? { inputMode: field.inputMode, dir: 'ltr' } : {})}
-          {...('placeholder' in field ? { placeholder: field.placeholder } : {})} />
-      </label>
-    ))}
-    <label className="grid gap-1.5 text-xs font-bold text-gray-700 sm:col-span-2">
-      <span>نشانی کامل <span aria-hidden="true" className="text-[#a33e3c]">*</span></span>
-      <textarea required name="fullAddress" autoComplete="street-address" rows={3} maxLength={500}
-        disabled={pending} className={addressControl + ' resize-y'} />
-    </label>
+    {initial && !details && <p className="rounded-xl bg-amber-50 p-3 text-xs leading-6 sm:col-span-2">
+      برای ویرایش، محل نشانی قبلی را روی نقشه مشخص کنید. <bdi>{initial.fullAddress}</bdi>
+    </p>}
+    <DeliveryMap initial={savedLocation} onChange={setLocation} />
+    <fieldset hidden={!location} disabled={!location || pending} className="min-w-0 sm:col-span-2">
+      <legend className="mb-3 text-sm font-bold">اطلاعات تکمیلی نشانی</legend>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        {location && <div key={JSON.stringify(location)} className="grid grid-cols-2 gap-3 rounded-xl bg-emerald-50 p-3 sm:col-span-2">
+          {(['provice', 'city', 'fullAddress'] as const).map((key, index) => {
+            const label = ['استان', 'شهر', 'نشانی دقیق تا نام کوچه یا خیابان'][index];
+            return <label key={key} className={'min-w-0 text-xs font-bold ' + (index === 2 ? 'col-span-2' : '')}>
+              {label}
+              <input required {...validation.field(key, label)} className={addressControl + ' mt-1'}
+                maxLength={index === 2 ? 300 : 80} defaultValue={location[key] || (key === 'fullAddress' ? savedLocation?.fullAddress ?? initial?.fullAddress : initial?.[key])} />
+              {validation.error(key)}
+            </label>;
+          })}
+        </div>}
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+          <span className="text-xs font-bold">عنوان نشانی</span>
+          {['خانه', 'محل کار'].map(name => <button key={name} type="button" aria-pressed={title === name}
+            onClick={() => setTitle(name)} className="rounded-full border px-3 py-1.5 text-xs aria-pressed:border-coral aria-pressed:bg-[#fff1f0] aria-pressed:text-[#a33e3c]">{name}</button>)}
+          <input name="label" aria-label="عنوان دلخواه نشانی" value={title} onChange={event => setTitle(event.target.value)}
+            maxLength={50} placeholder="عنوان دلخواه (اختیاری)" className={addressControl + ' min-w-36 flex-1'} />
+        </div>
+        {addressFields.map((field, index) => {
+          const optional = field.name === 'emergencyPhone';
+          return <label key={field.name} className="grid min-w-0 content-start gap-1.5 text-xs font-bold text-gray-700">
+            <span>{field.label} {optional ? <small> (اختیاری)</small> : <span aria-hidden="true" className="text-[#a33e3c]">*</span>}</span>
+            <input required={!optional} {...validation.field(field.name, field.label)} defaultValue={defaults[field.name]}
+              autoComplete={field.autoComplete} maxLength={index < 2 ? 100 : 30} className={addressControl}
+              {...('inputMode' in field ? { inputMode: field.inputMode, dir: 'ltr' } : {})}
+              {...('placeholder' in field ? { placeholder: field.placeholder } : {})} />
+            {validation.error(field.name)}
+          </label>;
+        })}
+      </div>
+    </fieldset>
     <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-      <button disabled={pending} aria-busy={pending} className={primary} type="submit"><PendingLabel pending={pending} label="در حال ثبت نشانی">ثبت نشانی</PendingLabel></button>
+      <button disabled={pending || !location} aria-busy={pending} className={primary} type="submit"><PendingLabel pending={pending} label="در حال ثبت نشانی">{initial ? 'ذخیره تغییرات' : 'ثبت نشانی'}</PendingLabel></button>
+      {onCancel && <button type="button" disabled={pending} onClick={onCancel} className="px-3 py-2 text-xs font-bold text-gray-600">انصراف</button>}
       <p role="status" className="text-xs text-gray-600">{message}</p>
     </div>
   </form>;
@@ -67,18 +121,48 @@ export function AddressForm({ onSaved }: { onSaved: () => void }) {
 
 export function CustomerAddresses({ initial }: { initial: Address[] }) {
   const [addresses, setAddresses] = useState(initial);
-  const [error, setError] = useState(false);
-  return <section className="space-y-3">
-    <h2 className="font-bold">نشانی‌های من</h2>
-    <ul className="space-y-2">{addresses.map(item => <li key={item.id}>{item.fullName} · {item.fullAddress}</li>)}</ul>
-    {error && <p role="alert">به‌روزرسانی فهرست نشانی‌ها ممکن نشد.</p>}
-    <details><summary>افزودن نشانی</summary><AddressForm onSaved={() => {
-      void commerce<{ isSuccess: boolean; data: Address[] }>('?resource=addresses').then(result => {
-        if (!result.isSuccess || !Array.isArray(result.data)) throw new Error('address');
-        setAddresses(result.data);
-        setError(false);
-      }).catch(() => setError(true));
-    }} /></details>
+  const [editing, setEditing] = useState<Address | 'new'>();
+  const [message, setMessage] = useState('');
+  function open(value?: Address | 'new') {
+    setMessage('');
+    setEditing(value);
+  }
+  async function saved() {
+    setEditing(undefined);
+    try {
+      setAddresses(await readAddresses());
+      setMessage(editing === 'new' ? 'نشانی ثبت شد.' : 'تغییرات نشانی ذخیره شد.');
+    } catch { setMessage('نشانی ذخیره شد. برای دیدن تغییرات صفحه را دوباره بارگذاری کنید.'); }
+  }
+  return <section className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="font-bold">{editing ? editing === 'new' ? 'افزودن نشانی' : 'ویرایش نشانی' : 'نشانی‌های من'}</h2>
+      {!editing && <button type="button" onClick={() => open('new')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#a33e3c] px-3 py-2.5 text-xs font-bold text-white">
+        <Plus className="size-4" /> افزودن نشانی
+      </button>}
+    </div>
+    {message && <p role="status" className="text-xs text-emerald-800">{message}</p>}
+    {editing ? <AddressForm initial={editing === 'new' ? undefined : editing} onSaved={saved} onCancel={() => open()} /> :
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {!addresses.length && <li className="text-sm text-gray-500">هنوز نشانی ثبت نکرده‌اید.</li>}
+        {addresses.map((item, index) => <li key={item.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className={choiceIcon}><Pin className="size-5 text-[#a33e3c]" /></span>
+            <strong className="min-w-0 flex-1 break-words text-sm">{item.details?.label || 'نشانی ' + toFa(index + 1)}</strong>
+            {item.isMain && <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">اصلی</span>}
+          </div>
+          {item.city && <span className="text-xs text-gray-500">{[item.provice, item.city].filter(Boolean).join('، ')}</span>}
+          <p className="flex-1 break-words text-sm leading-7 text-gray-700"><bdi>{item.details?.street || item.fullAddress}</bdi></p>
+          {item.details?.street && <p className="text-xs text-gray-600">پلاک {toFa(item.details.plaque)} · طبقه {toFa(item.details.floor)} · واحد {toFa(item.details.unit)}</p>}
+          {item.zipCode && <p className="text-xs text-gray-500">کد پستی <bdi>{toFa(item.zipCode)}</bdi></p>}
+          <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2">
+            <div className="min-w-0 break-words text-xs font-bold"><bdi>{item.fullName}</bdi>
+              {item.phoneNumber && <bdi className="mt-1 block font-normal text-gray-500">{toFa(item.phoneNumber)}</bdi>}
+            </div>
+            <button type="button" className="rounded-lg bg-[#fff1f0] px-3 py-2 text-xs font-bold text-[#a33e3c]" onClick={() => open(item)}>ویرایش</button>
+          </div>
+        </li>)}
+      </ul>}
   </section>;
 }
 
@@ -102,13 +186,23 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
   const [address, setAddress] = useState('');
   const [method, setMethod] = useState(1);
   const [step, setStep] = useState(2);
+  const heading = useRef<HTMLOListElement>(null);
+  useEffect(() => { if (step > 2) heading.current?.scrollIntoView({ block: 'start' }); }, [step]);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState('');
   const [locked, setLocked] = useState(false);
   const lock = useRef(false);
   const [receipt, setReceipt] = useState<Receipt>();
-  const [quote, setQuote] = useState<Basket>();
+  const [quotes, setQuotes] = useState<Record<number, Basket>>({});
+  const quote = quotes[method];
   const [login, setLogin] = useState(false);
+  function selectAddress(list: Address[]) {
+    setAddresses(list);
+    const preferred = list.find(item => item.isMain) ?? list[0];
+    setAddress(preferred ? String(preferred.id) : '');
+  }
+
+  useEffect(() => { if (receipt) window.scrollTo(0, 0); }, [receipt]);
 
   function fail(reason: unknown) {
     if (reason instanceof Error && ['401', '403'].includes(reason.message)) setLogin(true);
@@ -123,7 +217,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
     const currentBasket = retry === 0 ? Promise.resolve(initialBasket) : commerce<Basket>();
     currentBasket.then(value => sync.current(value)).then(value => { if (active) setBasket(value); }).catch(reason => { if (active) fail(reason); });
     readAddresses()
-      .then(result => { if (active) setAddresses(result); })
+      .then(result => { if (active) selectAddress(result); })
       .catch(reason => { if (active) { setAddresses(current => current ?? []); fail(reason); } });
     return () => { active = false; };
   }, [initialBasket, retry]);
@@ -137,7 +231,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
     lock.current = true;
     setLocked(true);
     setError('');
-    try { await operation(); } catch (reason) { setQuote(undefined); fail(reason); }
+    try { await operation(); } catch (reason) { fail(reason); }
     finally { lock.current = false; setLocked(false); }
   }
 
@@ -147,8 +241,9 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
     return <section role="status" className="mx-auto max-w-xl rounded-[28px] bg-white p-10 text-center">
       <CheckCircle className="mx-auto size-14 rounded-full bg-emerald-50 p-3 text-emerald-600" />
       <h2 className="mt-4 text-2xl font-black">سفارش شما ثبت شد!</h2>
-      <p className="mt-3 text-sm text-gray-500">کد پیگیری سفارش <bdi className="font-bold text-[#a33e3c]">{reference}</bdi></p>
-      <p className="mt-2 text-xs text-gray-600">{receipt.paymentState === 'Paid' ? 'پرداخت‌شده' : 'وضعیت پرداخت در سفارش قابل مشاهده است.'}</p>
+      <p className="mt-3 text-sm text-gray-500">شماره سفارش <bdi className="font-bold text-[#a33e3c]">{receipt.trackingNumber || reference}</bdi></p>
+      <p className="mt-2 text-sm">کد پیگیری <bdi>{reference}</bdi> · {method === 1 ? 'ارسال' : 'دریافت حضوری'}</p>
+      <p className="mt-2 text-xs text-gray-600">{receipt.paymentState === 'no_payment_required' ? 'نیازی به پرداخت نیست.' : receipt.paymentState?.toLowerCase() === 'paid' ? 'پرداخت تأیید شد.' : 'پرداخت انجام نشده است. وضعیت سفارش را از بخش پیگیری بررسی کنید.'}</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Link className={primary} href={'/dashboard/orders/?' + new URLSearchParams({ reference })}>پیگیری سفارش</Link>
         <Link className="rounded-xl border px-4 py-2 text-sm font-bold" href="/products">ادامه خرید</Link>
@@ -161,7 +256,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
     <div aria-hidden="true" className="mx-auto mb-6 flex max-w-xl justify-around gap-3">
       {[0, 1, 2, 3].map(index => <div key={index} className="grid justify-items-center gap-2"><Skeleton className="size-9 !rounded-full" /><Skeleton className="h-2.5 w-12 sm:w-16" /></div>)}
     </div>
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <SkeletonGroup label="در حال آماده‌سازی اطلاعات سفارش" className="rounded-2xl bg-white p-5">
         <Skeleton className="mb-4 h-5 w-32" />
         <div className="grid gap-3 sm:grid-cols-2">
@@ -175,27 +270,31 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
   if (!basket.items.length) return <div className="rounded-2xl bg-white p-8">سبد خرید خالی است. <Link className="underline" href="/cart">بازگشت به سبد</Link></div>;
 
   function advance() {
-    if (step === 2) { setStep(3); return; }
-    if (step === 3) void run(async () => {
-      const result = await commerce<Basket>('?' + new URLSearchParams({ address, method: String(method) }));
-      setBasket(result);
-      if (!result.quoteToken || result.issue || result.items.some(item => item.issue)) {
-        setError('برای این سبد و روش تحویل برآورد قابل ثبت صادر نشد.');
-        return;
-      }
-      setQuote(result);
-      setStep(4);
-    });
+    if (step === 2) {
+      void run(async () => {
+        const [shipping, pickup] = await Promise.all(['1', '2'].map(value =>
+          commerce<Basket>('?' + new URLSearchParams({ address, method: value }))));
+        if ([shipping, pickup].some(result => !result.quoteToken || result.issue || result.items.some(item => item.issue)
+          || !result.totalAmount || !result.deliveryFee)) {
+          setError('هزینهٔ ارسال محاسبه نشد. موجودی سبد و نشانی را بررسی کنید و دوباره تلاش کنید.');
+          return;
+        }
+        setQuotes({ 1: shipping, 2: pickup });
+        setStep(3);
+      });
+      return;
+    }
+    if (step === 3 && quote?.quoteToken) { setStep(4); return; }
     if (step === 4 && quote?.quoteToken && !quote.issue) void run(async () => {
       try {
         setReceipt(await commerce<Receipt>('', { action: 'submit', address, method, quoteToken: quote.quoteToken }));
         guestCart.markOrdered();
-      } catch (reason) { setStep(3); throw reason; }
+      } catch (reason) { setQuotes({}); setStep(2); throw reason; }
     });
   }
 
   return <>
-    <ol aria-label="مراحل ثبت سفارش" className="mx-auto mb-6 flex max-w-xl justify-between gap-3">
+    <ol ref={heading} aria-label="مراحل ثبت سفارش" className="scroll-mt-32 mx-auto mb-6 flex max-w-xl justify-between gap-3">
       {['سبد خرید', 'اطلاعات ارسال', 'روش ارسال', 'پرداخت و ثبت'].map((label, index) => {
         const number = index + 1;
         return <li key={label} aria-current={number === step ? 'step' : undefined} className="flex flex-1 flex-col items-center gap-2 text-center text-[11px] font-bold">
@@ -204,7 +303,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
       })}
     </ol>
     {error && <p role="alert" className="mb-3 rounded-xl bg-white p-3 text-sm text-[#a33e3c]">{error}</p>}
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section className="space-y-4 rounded-2xl bg-white p-5">
         {step === 2 && <>
           <h2 className="flex items-center gap-2 font-black"><Pin className="size-4 text-[#a33e3c]" /> اطلاعات ارسال</h2>
@@ -223,26 +322,35 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
               return <label key={id} className={choice + ' cursor-pointer hover:border-[#e06d69]' + (active ? ' ' + selectedChoice : '')}>
                 <span className={choiceIcon + (active ? ' !bg-[#e06d69] !text-white' : '')}><Pin className="size-4" aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-gray-800">{item.fullName}</span>
-                  <span className="mt-1 block break-words text-xs text-gray-600">{item.fullAddress}</span>
+                  <span className="block text-sm font-bold text-gray-800">{item.details?.label && item.details.label + ' · '}{item.fullName}</span>
+                  <span className="mt-1 block break-words text-xs text-gray-600">{item.details?.label && item.fullAddress.startsWith(item.details.label + '، ') ? item.fullAddress.slice(item.details.label.length + 2) : item.fullAddress}</span>
                 </span>
                 <input type="radio" name="delivery-address" value={id} checked={active}
-                  onChange={() => { setAddress(id); setQuote(undefined); }} className="size-4 shrink-0 accent-[#e06d69]" />
+                  onChange={() => { setAddress(id); setQuotes({}); }} className="size-4 shrink-0 accent-[#e06d69]" />
               </label>;
             })}
           </fieldset>}
-          {addresses && <details open={addresses.length === 0 || undefined}><summary className="cursor-pointer text-sm font-bold">افزودن نشانی</summary>
-            <AddressForm onSaved={() => { void readAddresses().then(setAddresses).catch(fail); }} />
+          {addresses && <details open={addresses.length === 0 || undefined}><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-[#a33e3c] [&::-webkit-details-marker]:hidden"><Plus className="size-4" />افزودن نشانی</summary>
+            <AddressForm onSaved={() => { void readAddresses().then(list => {
+              const created = list.find(item => !addresses.some(prev => String(prev.id) === String(item.id)));
+              selectAddress(list);
+              if (created) setAddress(String(created.id));
+              setQuotes({});
+            }).catch(fail); }} />
           </details>}
         </>}
         {step === 3 && <>
           <h2 className="flex items-center gap-2 font-black"><Truck className="size-4 text-[#a33e3c]" /> روش ارسال</h2>
           <div className="grid gap-2 sm:grid-cols-2">{[{ id: 1, title: 'ارسال', Icon: Truck }, { id: 2, title: 'دریافت حضوری', Icon: Pin }].map(({ id, title, Icon }) =>
             <label key={id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm font-bold ${method === id ? 'border-[#e06d69] bg-[#fbefef]' : 'border-gray-200'}`}>
-              <input type="radio" name="delivery" checked={method === id} disabled={locked} className="accent-[#e06d69]" onChange={() => { setMethod(id); setQuote(undefined); }} />
+              <input type="radio" name="delivery" value={id} checked={method === id} disabled={locked} className="accent-[#e06d69]" onChange={() => setMethod(id)} />
               <Icon className="size-4 text-[#a33e3c]" />{title}
+              <span className="mr-auto text-xs text-emerald-700">{quotes[id]?.deliveryFee === '0' ? 'رایگان' : price(quotes[id]?.deliveryFee)}</span>
             </label>)}</div>
         </>}
+        {step === 3 && quotes[1]?.freeFromIrr && <p className="text-xs leading-6 text-gray-600">
+          ارسال از {price(quotes[1].freeFromIrr)} خرید پس از تخفیف رایگان است.
+        </p>}
         {step === 4 && <>
           <h2 className="flex items-center gap-2 font-black"><Lock className="size-4 text-[#a33e3c]" /> روش پرداخت</h2>
           <fieldset className="space-y-2" aria-label="روش پرداخت">
@@ -250,7 +358,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
               <span className={choiceIcon + ' !bg-[#e06d69] !text-white'}><Lock className="size-4" aria-hidden="true" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold">ثبت سفارش</span>
-                <span className="mt-1 block text-xs text-gray-600">وضعیت پرداخت در صفحهٔ پیگیری سفارش نمایش داده می‌شود.</span>
+                <span className="mt-1 block text-xs text-gray-600">درگاه پرداخت فعلاً فعال نیست. با ثبت سفارش مبلغی از شما دریافت نمی‌شود.</span>
               </span>
               <input type="radio" name="payment" value="register" defaultChecked className="size-4 shrink-0 accent-[#e06d69]" />
             </label>
@@ -270,10 +378,10 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
           <Link href="/policies" className="inline-flex items-center gap-2 text-xs text-gray-600 underline"><Shield className="size-4 text-emerald-600" aria-hidden="true" /> شرایط مرجوعی کالا</Link>
         </>}
         <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
-          {step > 2 ? <button className="text-xs text-gray-600 underline" type="button" disabled={locked} onClick={() => { setStep(step - 1); setQuote(undefined); }}>بازگشت</button>
+          {step > 2 ? <button className="text-xs text-gray-600 underline" type="button" disabled={locked} onClick={() => { setStep(step - 1); if (step === 3) setQuotes({}); }}>بازگشت</button>
             : <Link className="text-xs text-gray-600 underline" href="/cart">بازگشت به سبد</Link>}
           <button type="button" className={primary} aria-busy={locked} disabled={locked || !address || (step === 4 && !quote?.quoteToken)} onClick={advance}>
-            <PendingLabel pending={locked} label={step === 3 ? 'در حال محاسبهٔ مبلغ نهایی' : 'در حال ثبت سفارش'}>{step === 2 ? 'ادامه به روش ارسال' : step === 3 ? 'محاسبهٔ مبلغ نهایی' : 'ثبت سفارش'}</PendingLabel>
+            <PendingLabel pending={locked} label={step === 2 ? 'در حال محاسبهٔ هزینه ارسال' : 'در حال ثبت سفارش'}>{step === 2 ? 'ادامه به روش ارسال' : step === 3 ? 'تأیید و ادامه به ثبت سفارش' : 'ثبت سفارش'}</PendingLabel>
           </button>
         </div>
       </section>
@@ -287,9 +395,9 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
           </div>;
         })}
         <dl className="space-y-2 text-xs">
-          <div className="flex justify-between"><dt>قیمت کالاها</dt><dd>{price(basket.subtotal)}</dd></div>
-          <div className="flex justify-between"><dt>تخفیف کالاها</dt><dd className="text-emerald-700">{price(basket.discount)}</dd></div>
-          <div className="flex justify-between"><dt>هزینه ارسال</dt><dd>{quote ? 'در مبلغ نهایی لحاظ شده' : 'محاسبه در مرحله بعد'}</dd></div>
+          <div className="flex justify-between"><dt>قیمت کالاها</dt><dd>{price((quote ?? basket).subtotal)}</dd></div>
+          <div className="flex justify-between"><dt>تخفیف کالاها</dt><dd className="text-emerald-700">{price((quote ?? basket).discount)}</dd></div>
+          <div className="flex justify-between"><dt>هزینه ارسال</dt><dd>{quote ? quote.deliveryFee === '0' ? 'رایگان' : price(quote.deliveryFee) : 'محاسبه در مرحله بعد'}</dd></div>
           <div className="flex justify-between border-t border-gray-100 pt-3 font-black"><dt>مبلغ قابل پرداخت</dt><dd className="text-[#a33e3c]">{quote ? price(quote.totalAmount) : 'پس از محاسبه'}</dd></div>
         </dl>
       </aside>

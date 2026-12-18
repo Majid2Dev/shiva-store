@@ -1,3 +1,4 @@
+import { OrderItems } from '../OrderItems';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -12,12 +13,14 @@ export default async function CustomerOrdersPage({ searchParams }: {
   if (process.env.GITHUB_PAGES === '1') return <p className="mx-auto max-w-xl p-8">پیگیری سفارش در فروشگاه آنلاین در دسترس است.</p>;
 
   const token = (await cookies()).get('leeo_access')?.value;
-  if (!token) redirect('/authentication');
   const { reference } = await searchParams;
   const entered = typeof reference === 'string' ? reference.trim().slice(0, 25) : '';
   const digits = /^LOS\/([0-9]{7,19})$/i.exec(entered)?.[1];
   const id = digits?.replace(/^0+/, '');
   const valid = id && BigInt(id) <= BigInt('9223372036854775807');
+  const next = valid ? '/dashboard/orders/?reference=LOS/' + digits : '/dashboard/orders/';
+  const login = '/authentication/?' + new URLSearchParams({ next });
+  if (!token) redirect(login);
   let orders: OrderSummary[] = [];
   let message = '';
   if (entered && !valid) {
@@ -32,7 +35,7 @@ export default async function CustomerOrdersPage({ searchParams }: {
       orders = entries;
       if (!orders.length) message = 'هنوز سفارشی در حساب شما ثبت نشده است.';
     } catch (error) {
-      if (error instanceof LeeoApiError && (error.status === 401 || error.status === 403)) redirect('/authentication');
+      if (error instanceof LeeoApiError && (error.status === 401 || error.status === 403)) redirect(login);
       message = error instanceof LeeoApiError && error.status === 404 && id
         ? 'سفارشی با این کد در حساب شما پیدا نشد.'
         : 'دریافت سفارش‌ها ممکن نشد. دوباره تلاش کنید.';
@@ -60,6 +63,10 @@ export default async function CustomerOrdersPage({ searchParams }: {
             </Link>
             <p className="mt-2">وضعیت سفارش: {order.status} · پرداخت: {order.paymentStatus}</p>
             {order.currency === 'IRR' && /^[0-9]+$/.test(order.totalAmount) && <p className="mt-1">{formatRetailToman(order.totalAmount)} تومان</p>}
+            {id ? <OrderItems order={order} /> : <details className="mt-3">
+              <summary className="cursor-pointer text-xs font-bold text-[#a33e3c]">جزئیات کالاها</summary>
+              <OrderItems order={order} />
+            </details>}
           </li>
         ))}
       </ul>

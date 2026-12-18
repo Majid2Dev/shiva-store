@@ -25,10 +25,11 @@ const SORTS = ['جدیدترین', 'ارزان‌ترین', 'گران‌ترین
 type LivePage = { products: Product[]; totalItems: number; totalPages: number; facets?: CatalogFacet[] };
 const preview = process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1';
 
-export function ShopBody({ categories = [], initialCategory = '', initialSearch = '', embedded = false }: {
+export function ShopBody({ categories = [], initialCategory = '', initialSearch = '', saleOnly = false, embedded = false }: {
   categories?: StoreCategory[];
   initialCategory?: string;
   initialSearch?: string;
+  saleOnly?: boolean;
   embedded?: boolean;
 }) {
   const [view, setView] = useState<'grid' | 'list'>('grid');
@@ -57,6 +58,7 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
   if (query.trim()) apiQuery.set('search', query.trim());
   if (min > 0) apiQuery.set('minPrice', String(min * 10));
   if (max < 10000000) apiQuery.set('maxPrice', String(max * 10));
+  if (saleOnly) apiQuery.set('onSale', 'true');
   if (inStock) apiQuery.set('inStock', 'true');
   if (sort === 'ارزان‌ترین') apiQuery.set('sort', 'priceAsc');
   if (sort === 'گران‌ترین') apiQuery.set('sort', 'priceDesc');
@@ -103,7 +105,19 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
   const count = preview ? list.length : matching?.data?.totalItems ?? 0;
   const pages = Math.max(1, preview ? Math.ceil(list.length / perPage) : matching?.data?.totalPages ?? 0);
   const current = Math.min(page, pages);
-  const shown = preview ? list.slice((current - 1) * perPage, current * perPage) : matching?.data?.products ?? [];
+  const results = preview ? list.slice((current - 1) * perPage, current * perPage) : matching?.data?.products ?? [];
+  const [expiredThrough, setExpiredThrough] = useState(0);
+  const shown = saleOnly ? results.filter(p => p.discount > 0 && (p.live?.offerEnd ?? Infinity) > expiredThrough) : results;
+  const nextExpiry = saleOnly ? Math.min(...shown.map(p => p.live?.offerEnd ?? Infinity)) : Infinity;
+  useEffect(() => {
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = setTimeout(() => {
+      const now = Date.now();
+      setExpiredThrough(now);
+      if (now >= nextExpiry) setRetry(value => value + 1);
+    }, Math.min(nextExpiry - Date.now(), 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [nextExpiry, expiredThrough]);
   const categoryChoices = preview ? CATS.map(item => ({ ...item, id: item.n })) :
     [{ n: 'همه محصولات', id: '', c: undefined }, ...categories.map(item => ({ n: item.name, id: item.id, c: undefined }))];
 
@@ -131,13 +145,13 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
             <ChevronLeft className="h-3 w-3" />
             <Link href="/products" className="hover:text-[#e06d69]">فروشگاه</Link>
             <ChevronLeft className="h-3 w-3" />
-            <span className="text-gray-600">همه محصولات</span>
+            <span className="text-gray-600">{saleOnly ? 'تخفیفات امروز' : 'همه محصولات'}</span>
           </nav>
           <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-[#e06d69]/10 px-3 py-1.5 text-[10px] font-bold text-[#e06d69]">
             کالکشن پاییزه ۱۴۰۵
           </span>
           <h1 className="text-2xl font-black text-gray-800 md:text-3xl">
-            فروشگاه <span className="text-[#e06d69]">فروشگاه لیو</span>
+            {saleOnly ? 'تخفیفات امروز' : 'فروشگاه لیو'}
           </h1>
         </div>
 
@@ -149,7 +163,7 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5 text-[#e06d69]">
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
             </svg>
-            ارسال رایگان برای خریدهای بالای ۵۰۰ هزار تومان
+            هزینهٔ ارسال را پیش از ثبت سفارش ببینید
           </p>
         </div>
       </div>}

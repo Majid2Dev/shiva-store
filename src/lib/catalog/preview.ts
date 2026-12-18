@@ -26,7 +26,7 @@ export interface Product {
   material: string;
   season: string;
   desc: string;
-  live?: { available: boolean; priceIrr?: string; originalIrr?: string; offerEnd?: number };
+  live?: { variantId?: string; selection?: string; available: boolean; priceIrr?: string; originalIrr?: string; offerEnd?: number };
 }
 
 /* ۱۲ محصول فروشگاه — برگرفته از خود قالب */

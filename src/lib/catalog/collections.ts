@@ -68,3 +68,9 @@ export async function getCollection(slug: string, page: number) {
     throw error;
   }
 }
+
+export async function purchaseSuggestions(placement: 'Cart' | 'Checkout') {
+  const collections = await listCollections(placement);
+  if (collections.some(row => row.products.length)) return collections;
+  return listCollections(placement === 'Cart' ? 'Checkout' : 'Cart');
+}

@@ -28,8 +28,20 @@ export async function POST(request) {
   if (input.action === 'address') {
     const keys = ['fullName', 'phoneNumber', 'zipCode', 'provice', 'city', 'fullAddress'];
     if (!keys.every(key => typeof input[key] === 'string' && input[key].trim() && input[key].length <= 500)) return reply({}, 400);
-    return forward('/v1/UserAddress/CreateUserAddress', { method: 'POST',
-      body: JSON.stringify(Object.fromEntries(keys.map(key => [key, input[key].trim()]))) });
+    const { latitude, longitude } = input;
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
+        !/^09[0-9]{9}$/.test(input.phoneNumber) || !/^[0-9]{10}$/.test(input.zipCode) ||
+        !['plaque', 'floor', 'unit'].every(k => typeof input[k] === 'string' && input[k].trim() && input[k].length <= 30) ||
+        (input.emergencyPhone && !/^0[0-9]{10}$/.test(input.emergencyPhone))) return reply({}, 400);
+    const editing = input.userAddressId !== undefined;
+    if (editing && !id(input.userAddressId)) return reply({}, 400);
+    const details = { latitude, longitude, street: input.fullAddress.trim(), label: String(input.label || '').trim().slice(0, 50),
+      plaque: input.plaque.trim(), floor: input.floor.trim(), unit: input.unit.trim(), emergencyPhone: input.emergencyPhone || '' };
+    const fullAddress = [details.label, input.fullAddress.trim(), 'پلاک ' + details.plaque,
+      'طبقه ' + details.floor, 'واحد ' + details.unit, details.emergencyPhone && 'تلفن اضطراری ' + details.emergencyPhone].filter(Boolean).join('، ');
+    if (fullAddress.length > 500) return reply({}, 400);
+    return forward(editing ? '/v1/UserAddress/EditUserAddress' : '/v1/UserAddress/CreateUserAddress', { method: editing ? 'PUT' : 'POST',
+      body: JSON.stringify({ userAddressId: input.userAddressId, ...Object.fromEntries(keys.map(key => [key, input[key].trim()])), fullAddress, details }) });
   }
   const { action, productId, variantId, quantity, address, method, quoteToken } = input;
   if (action === 'submit' && id(address) && [1, 2].includes(method) && typeof quoteToken === 'string' && quoteToken.length > 0 && quoteToken.length <= 8192) {

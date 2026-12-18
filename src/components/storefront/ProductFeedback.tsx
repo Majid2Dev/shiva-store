@@ -1,5 +1,7 @@
 'use client';
 
+import { useFormValidation } from '@/components/useFormValidation';
+
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Stars } from '@/components/ui';
@@ -16,6 +18,7 @@ export function ProductFeedback({ kind, product, slug, href, reviews }: {
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
   const [questions, setQuestions] = useState<QuestionPage | null>();
+  const validation = useFormValidation();
   const [text, setText] = useState('');
   const [rating, setRating] = useState(5);
   const [pending, setPending] = useState(false);
@@ -65,8 +68,9 @@ export function ProductFeedback({ kind, product, slug, href, reviews }: {
           <button disabled={questions.total <= page * 20} className="underline disabled:opacity-50" onClick={() => { setQuestions(undefined); setPage(value => value + 1); }}>صفحه بعد</button>
         </div>}
       </>}
-    <form className="space-y-3 rounded-xl border border-gray-200 p-4" onSubmit={async event => {
+    <form noValidate className="space-y-3 rounded-xl border border-gray-200 p-4" onSubmit={async event => {
       event.preventDefault();
+      if (!validation.validate(event)) return;
       if (busy.current || !text.trim()) return;
       busy.current = true;
       setPending(true);
@@ -92,10 +96,11 @@ export function ProductFeedback({ kind, product, slug, href, reviews }: {
         </select>
       </label>}
       <label className="block text-sm font-bold">{kind === 'review' ? 'نظر شما' : 'پرسش شما'}
-        <textarea required maxLength={1000} rows={4} value={text} onChange={event => { setText(event.target.value); requestId.current = ''; }}
+        <textarea {...validation.field('feedback', kind === 'review' ? 'نظر خود' : 'پرسش خود')} required maxLength={1000} rows={4} value={text} onChange={event => { setText(event.target.value); requestId.current = ''; }}
           className="mt-2 block w-full rounded-xl border border-gray-200 p-3 font-normal" disabled={pending} />
+        {validation.error('feedback')}
       </label>
-      <button disabled={pending || !text.trim()} aria-busy={pending} className="rounded-xl bg-[#a33e3c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+      <button disabled={pending} aria-busy={pending} className="rounded-xl bg-[#a33e3c] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
         <PendingLabel pending={pending} label="در حال ارسال">{kind === 'review' ? 'ثبت نظر' : 'ثبت پرسش'}</PendingLabel>
       </button>
       {login && <p role="status"><Link className="text-[#a33e3c] underline" href={'/authentication/?' + new URLSearchParams({ next: href })}>برای ثبت وارد حساب شوید.</Link></p>}
