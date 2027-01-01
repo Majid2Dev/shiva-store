@@ -375,7 +375,7 @@ export function LiveCheckout({ initialBasket }: { initialBasket: Basket }) {
               <input type="radio" name="payment" disabled className="size-4 shrink-0" />
             </label>)}
           </fieldset>
-          <Link href="/policies" className="inline-flex items-center gap-2 text-xs text-gray-600 underline"><Shield className="size-4 text-emerald-600" aria-hidden="true" /> شرایط مرجوعی کالا</Link>
+          <Link href="/returns" className="inline-flex items-center gap-2 text-xs text-gray-600 underline"><Shield className="size-4 text-emerald-600" aria-hidden="true" /> شرایط مرجوعی کالا</Link>
         </>}
         <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
           {step > 2 ? <button className="text-xs text-gray-600 underline" type="button" disabled={locked} onClick={() => { setStep(step - 1); if (step === 3) setQuotes({}); }}>بازگشت</button>

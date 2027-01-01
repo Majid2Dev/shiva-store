@@ -9,7 +9,7 @@ import { publicUrl } from '@/lib/seo';
 export const revalidate = false;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const paths = ['/', '/products/', '/category/', '/about/', '/contact/', '/policies/', '/faq/'];
+  const paths = ['/', '/products/', '/category/', '/about/', '/contact/', '/policies/', '/faq/', '/order-process/', '/returns/'];
   if (process.env.GITHUB_PAGES !== '1') {
     await connection();
     const [categories, firstPage] = await Promise.all([

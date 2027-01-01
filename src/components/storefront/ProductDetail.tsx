@@ -414,10 +414,10 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
             {/* مزیت‌ها */}
             <div className="mt-6 grid grid-cols-4 gap-3">
               {[
-                { i: Truck, t: 'ارسال سریع', d: '۲ تا ۵ روز کاری' },
-                { i: Refresh, t: 'ضمانت بازگشت', d: 'طبق شرایط مرجوعی' },
+                { i: Truck, t: 'ارسال', d: 'به‌زودی اعلام می‌شود' },
+                { i: Refresh, t: 'مرجوعی', d: 'به‌زودی اعلام می‌شود' },
                 { i: Shield, t: 'اصالت کالا', d: 'به‌زودی اعلام می‌شود' },
-                { i: Star, t: 'پرداخت امن', d: 'درگاه معتبر شاپرک' },
+                { i: Star, t: 'ثبت سفارش', d: 'بدون پرداخت آنلاین' },
               ].map((t) => (
                 <div key={t.t} className="flex flex-col items-center gap-1.5 rounded-xl border border-gray-100 bg-white py-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fbefef]"><t.i className="h-4 w-4 text-[#e06d69]" /></span>

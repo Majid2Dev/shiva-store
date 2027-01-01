@@ -236,7 +236,7 @@ export function PreviewCart() {
 
             <ul className="mt-3 space-y-2 border-t border-gray-100 pt-3">
               {[
-                { i: Lock, t: 'پرداخت امن' },
+                { i: Lock, t: 'ثبت سفارش بدون پرداخت آنلاین' },
                 { i: Refresh, t: 'مرجوعی: به‌زودی' },
                 { i: Shield, t: 'اصالت کالا' },
               ].map((x) => (
@@ -267,7 +267,7 @@ export function PreviewCart() {
         {[
           { i: Truck, t: 'ارسال', d: 'به‌زودی اعلام می‌شود' },
           { i: Refresh, t: 'مرجوعی', d: 'به‌زودی اعلام می‌شود' },
-          { i: Lock, t: 'پرداخت امن', d: 'درگاه شاپرک' },
+          { i: Lock, t: 'ثبت سفارش', d: 'بدون پرداخت آنلاین' },
           { i: Clock, t: 'پشتیبانی', d: CONTACT.hours },
         ].map((x) => (
           <div key={x.t} className="flex items-center gap-2.5 rounded-2xl border border-gray-100 bg-white p-3">

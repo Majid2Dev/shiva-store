@@ -50,7 +50,7 @@ export default function Footer() {
               </div>
             </Link>
             <p className="mb-5 max-w-md text-[13px] leading-8 text-gray-600">
-              Leeo فروشگاه آنلاین پوشاک زنانه و مردانه است. کالکشن‌های جدید Leeo به‌زودی از طریق همین سایت عرضه می‌شوند.
+              Leeo فروشگاه آنلاین پوشاک زنانه و مردانه است؛ با کالکشن‌های به‌روز، استایل اسپرت و کژوال و قیمت‌های عالی. خرید از سایت Leeo.ir انجام می‌شود و کالکشن‌های جدید به‌زودی عرضه خواهند شد.
             </p>
 
             <p className="mb-2 text-[11px] font-bold text-gray-500">ما را دنبال کنید</p>
@@ -82,9 +82,10 @@ export default function Footer() {
             {[
               { t: 'درباره ما', h: '/about' },
               { t: 'تماس با ما', h: '/contact' },
-              { t: 'سوالات متداول', h: '/faq' },
-              { t: 'فرصت‌های شغلی', h: '/about' },
-              { t: 'فروشنده شوید', h: '/contact' },
+              { t: 'مجله مد', h: '/' },
+              { t: 'سؤالات متداول', h: '/faq' },
+              { t: 'فرصت‌های شغلی', h: '/' },
+              { t: 'فروشنده شوید', h: '/' },
             ].map((l) => (
               <li key={l.t}>
                 <Link href={l.h} className="group inline-flex items-center gap-1 text-gray-600 transition-colors hover:text-[#e06d69]">
@@ -97,10 +98,17 @@ export default function Footer() {
           </FooterCol>
 
           <FooterCol title="راهنمای خرید">
-            {['روند ثبت سفارش', 'شرایط ارسال', 'رویه مرجوعی', 'راهنمای سایز', 'روش‌های پرداخت', 'پیگیری سفارش'].map((t) => (
-              <li key={t}>
-                <Link href="/policies" className="text-gray-600 transition-colors hover:text-[#e06d69]">
-                  {t}
+            {[
+              { t: 'روند ثبت سفارش', h: '/order-process' },
+              { t: 'شرایط ارسال', h: '/policies' },
+              { t: 'رویه مرجوعی', h: '/returns' },
+              { t: 'راهنمای سایز', h: '/policies' },
+              { t: 'روش‌های پرداخت', h: '/policies' },
+              { t: 'پیگیری سفارش', h: '/dashboard/orders' },
+            ].map((l) => (
+              <li key={l.t}>
+                <Link href={l.h} className="text-gray-600 transition-colors hover:text-[#e06d69]">
+                  {l.t}
                 </Link>
               </li>
             ))}
@@ -168,7 +176,7 @@ export default function Footer() {
       <div className="border-t border-gray-200 bg-white">
         <div className="mx-auto flex max-w-8xl flex-col items-center justify-between gap-4 px-4 py-5 md:flex-row">
           <p className="text-center text-[12px] leading-6 text-gray-500 md:text-right">
-            © ۱۴۰۵ <span className="font-bold text-[#e06d69]">Leeo</span> — تمامی حقوق محفوظ است.
+            © ۱۴۰۵ فروشگاه اینترنتی Leeo — تمامی حقوق محفوظ است.
           </p>
           <div className="flex items-center gap-4">
             <p className="hidden items-center gap-1.5 text-[11px] text-gray-400 sm:flex">
