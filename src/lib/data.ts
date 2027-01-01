@@ -1,3 +1,4 @@
+import { CONTACT } from './brand';
 import { IMG } from '@/lib/assets';
 
 export { IMG } from '@/lib/assets';
@@ -316,12 +317,12 @@ export const INSTAGRAM = [
 /* شعبه‌ها */
 export const BRANCHES = [
   {
-    name: 'شعبه مرکزی گرگان',
+    name: 'فروشگاه آنلاین Leeo',
     status: 'باز',
     open: true,
-    address: 'گلستان، گرگان، بلوار خلیج‌فارس، مرکز خرید فروشگاه لیو',
-    hours: 'شنبه تا پنجشنبه ۹ تا ۲۱',
-    phone: '۰۱۷۹۱۵۱۳۲۰۴',
+    address: CONTACT.address,
+    hours: CONTACT.hours,
+    phone: CONTACT.phoneFa,
   },
   {
     name: 'شعبه گنبد کاووس',

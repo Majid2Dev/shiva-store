@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { LOGOS } from '@/lib/brand';
+import {LOGOS, CONTACT } from '@/lib/brand';
 import { OtpForm } from '@/components/account/OtpForm';
 import { Check, ChevronLeft, Home, Lock, Phone, Shield } from '@/components/Icons';
 
@@ -19,7 +19,7 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
             <Image src={LOGOS.square} alt="" width={44} height={44} className="h-11 w-11 rounded-2xl object-cover" />
             <div>
               <p className="text-lg font-black">فروشگاه لیو</p>
-              <p className="text-[10px] text-white/70">از ۱۳۹۸ با عشق به پوشاک</p>
+              <p className="text-[10px] text-white/70">Leeo — پوشاک زنانه و مردانه</p>
             </div>
           </div>
 
@@ -108,7 +108,7 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
         </div>
 
         <div className="mt-auto flex items-center justify-between text-[9px] text-gray-400">
-          <span>© ۱۳۹۸ - ۱۴۰۵ فروشگاه لیو</span>
+          <span>© ۱۴۰۵ Leeo</span>
           <Link href="/policies" className="flex items-center gap-1">
             سیاست‌ها <ChevronLeft className="h-2.5 w-2.5" />
           </Link>

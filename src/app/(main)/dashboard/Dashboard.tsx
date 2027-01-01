@@ -9,6 +9,7 @@ import { MiniCard } from '@/components/storefront/cards';
 import { Stars } from '@/components/ui';
 import { useShop } from '@/components/cart/ShopProvider';
 import {
+import { CONTACT } from '@/lib/brand';
   Bag,
   Bell,
   Box,
@@ -309,13 +310,13 @@ export default function DashboardPage() {
                 </div>
                 <div className="rounded-xl border border-gray-100 p-4">
                   <p className="text-[11px] font-bold text-gray-800">تماس مستقیم</p>
-                  <a href="tel:01791513204" className="mt-2 flex items-center gap-2 text-[10px] text-gray-600">
-                    <Phone className="h-3.5 w-3.5 text-[#e06d69]" /> ۰۱۷۹۱۵۱۳۲۰۴
+                  <a href={CONTACT.phoneHref} className="mt-2 flex items-center gap-2 text-[10px] text-gray-600">
+                    <Phone className="h-3.5 w-3.5 text-[#e06d69]" /> {CONTACT.phoneFa}
                   </a>
-                  <a href="mailto:info@padmira.ir" className="mt-2 flex items-center gap-2 text-[10px] text-gray-600">
-                    <Mail className="h-3.5 w-3.5 text-[#e06d69]" /> info@padmira.ir
+                  <a href={CONTACT.emailHref} className="mt-2 flex items-center gap-2 text-[10px] text-gray-600">
+                    <Mail className="h-3.5 w-3.5 text-[#e06d69]" /> {CONTACT.email}
                   </a>
-                  <p className="mt-3 text-[9px] text-gray-400">هر روز از ۹ تا ۲۱ پاسخگوی شما هستیم.</p>
+                  <p className="mt-3 text-[9px] text-gray-400">{CONTACT.hours} پاسخگوی شما هستیم.</p>
                 </div>
               </div>
             </Panel>

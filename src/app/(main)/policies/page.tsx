@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { toFa } from '@/lib/format';
 import { Alert, Check, ChevronLeft, Clock, Lock, Printer, Refresh, Search, Share, Shield, Truck } from '@/components/Icons';
+import { CONTACT } from '@/lib/brand';
 
 const SECTIONS = [
   {
@@ -189,9 +190,9 @@ export default function PoliciesPage() {
             <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-800">
               <Clock className="h-3.5 w-3.5 text-[#e06d69]" /> سوالی داری؟
             </p>
-            <p className="mt-1.5 text-[10px] leading-5 text-gray-500">پشتیبانی هر روز ۹ تا ۲۱ پاسخگوی شماست.</p>
-            <a href="tel:01791513204" className="mt-2 block rounded-lg bg-[#e06d69]/10 py-2 text-center text-[10px] font-bold text-[#e06d69]">
-              ۰۱۷۹۱۵۱۳۲۰۴
+            <p className="mt-1.5 text-[10px] leading-5 text-gray-500">پشتیبانی {CONTACT.hours} پاسخگوی شماست.</p>
+            <a href={CONTACT.phoneHref} className="mt-2 block rounded-lg bg-[#e06d69]/10 py-2 text-center text-[10px] font-bold text-[#e06d69]">
+              {CONTACT.phoneFa}
             </a>
           </div>
         </aside>

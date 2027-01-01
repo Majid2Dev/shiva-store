@@ -3,20 +3,20 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LOGOS } from '@/lib/brand';
+import {LOGOS, CONTACT } from '@/lib/brand';
 import PwaInstall from './PwaInstall';
 import {
-  Aparat,
   CheckCircle,
   ChevronLeft,
   ChevronUp,
   Clock,
+  Bale,
   Instagram,
+  Rubika,
   Mail,
   Phone,
   Pin,
   Telegram,
-  Whatsapp,
 } from '@/components/Icons';
 
 export default function Footer() {
@@ -86,25 +86,26 @@ export default function Footer() {
               <Image src={LOGOS.square} alt="" width={44} height={44} className="h-11 w-11 rounded-2xl object-cover" />
               <div>
                 <p className="text-lg font-black text-gray-800">فروشگاه لیو</p>
-                <p className="-mt-0.5 text-[10px] text-gray-400">از ۱۳۹۸ با عشق به پوشاک</p>
+                <p className="-mt-0.5 text-[10px] text-gray-400">Leeo — پوشاک زنانه و مردانه</p>
               </div>
             </Link>
             <p className="mb-5 max-w-md text-[13px] leading-8 text-gray-600">
-              فروشگاه لیو یک برند ایرانی پوشاک است که با هدف ارائه لباس باکیفیت و قیمت منصفانه به خانواده‌های ایرانی، کار خود را
-              در گرگان آغاز کرد. امروز بیش از <b className="text-gray-800">۱۲,۵۰۰ خانواده</b> به سلیقه و صداقت ما اعتماد کرده‌اند.
+              Leeo فروشگاه آنلاین پوشاک زنانه و مردانه است. کالکشن‌های جدید Leeo به‌زودی از طریق همین سایت عرضه می‌شوند.
             </p>
 
             <p className="mb-2 text-[11px] font-bold text-gray-500">ما را دنبال کنید</p>
             <div className="flex items-center gap-2">
               {[
-                { icon: Instagram, label: 'اینستاگرام' },
-                { icon: Telegram, label: 'تلگرام' },
-                { icon: Whatsapp, label: 'واتساپ' },
-                { icon: Aparat, label: 'آپارات' },
-              ].map(({ icon: Icon, label }) => (
+                { icon: Instagram, label: 'اینستاگرام', href: CONTACT.instagram },
+                { icon: Telegram, label: 'تلگرام', href: CONTACT.telegram },
+                { icon: Bale, label: 'بله', href: CONTACT.bale },
+                { icon: Rubika, label: 'روبیکا', href: CONTACT.rubika },
+              ].map(({ icon: Icon, label, href }) => (
                 <a
                   key={label}
-                  href="#"
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
                   aria-label={label}
                   className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#e06d69] hover:bg-[#e06d69] hover:text-white"
                 >
@@ -147,7 +148,7 @@ export default function Footer() {
           </FooterCol>
 
           <FooterCol title="دسته‌بندی‌ها">
-            {['زنانه', 'مردانه', 'بچگانه', 'کفش و کتانی', 'اکسسوری', 'تخفیفات'].map((t) => (
+            {['زنانه', 'مردانه'].map((t) => (
               <li key={t}>
                 <Link href="/category" className="text-gray-600 transition-colors hover:text-[#e06d69]">
                   {t}
@@ -180,51 +181,26 @@ export default function Footer() {
             <ul className="space-y-4 text-[13px]">
               <li className="flex items-start gap-2.5">
                 <Pin className="mt-0.5 h-4 w-4 shrink-0 text-[#e06d69]" />
-                <span className="leading-6 text-gray-600">گلستان، گرگان، بلوار خلیج‌فارس، مرکز خرید فروشگاه لیو</span>
+                <span className="leading-6 text-gray-600">{CONTACT.address}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 text-[#e06d69]" />
-                <a href="tel:01791513204" dir="ltr" className="font-bold text-gray-700 transition-colors hover:text-[#e06d69]">
-                  ۰۱۷۹۱۵۱۳۲۰۴
+                <a href={CONTACT.phoneHref} dir="ltr" className="font-bold text-gray-700 transition-colors hover:text-[#e06d69]">
+                  {CONTACT.phoneFa}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 text-[#e06d69]" />
-                <a href="mailto:info@padmira.ir" dir="ltr" className="text-gray-600 transition-colors hover:text-[#e06d69]">
-                  info@padmira.ir
+                <a href={CONTACT.emailHref} dir="ltr" className="text-gray-600 transition-colors hover:text-[#e06d69]">
+                  {CONTACT.email}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Clock className="h-4 w-4 text-[#e06d69]" />
-                <span className="text-gray-600">شنبه تا پنجشنبه ۹ تا ۲۱</span>
+                <span className="text-gray-600">{CONTACT.hours}</span>
               </li>
             </ul>
           </div>
-        </div>
-
-        {/* نمادهای اعتماد */}
-        <div className="mb-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
-          <p className="ml-2 text-[11px] font-bold text-gray-500">نمادهای اعتماد:</p>
-          {[
-            { t: 'اینماد', c: 'bg-emerald-100 text-emerald-600', d: 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.286z' },
-            { t: 'ساماندهی', c: 'bg-blue-100 text-blue-600', d: 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-            { t: 'شاپرک', c: 'bg-amber-100 text-amber-600', d: 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z' },
-            { t: 'SSL امن', c: 'bg-purple-100 text-purple-600', d: 'M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z' },
-            { t: 'اتحادیه', c: 'bg-rose-100 text-rose-600', d: 'M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.87c1.355 0 2.697.055 4.024.165C17.155 8.51 18 9.473 18 10.608v2.513m-3-4.87v-1.5m-6 3.75h6m-6 0c0 .621.504 1.125 1.125 1.125h3.75c.621 0 1.125-.504 1.125-1.125' },
-          ].map((b) => (
-            <a
-              key={b.t}
-              href="#"
-              className="flex h-20 w-20 flex-col items-center justify-center gap-1.5 rounded-2xl border border-gray-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${b.c}`}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d={b.d} />
-                </svg>
-              </div>
-              <span className="text-[9px] font-bold text-gray-600">{b.t}</span>
-            </a>
-          ))}
         </div>
 
       </div>
@@ -233,7 +209,7 @@ export default function Footer() {
       <div className="border-t border-gray-200 bg-white">
         <div className="mx-auto flex max-w-8xl flex-col items-center justify-between gap-4 px-4 py-5 md:flex-row">
           <p className="text-center text-[12px] leading-6 text-gray-500 md:text-right">
-            © ۱۳۹۸ - ۱۴۰۵ فروشگاه پوشاک <span className="font-bold text-[#e06d69]">فروشگاه لیو</span> — تمامی حقوق محفوظ است.
+            © ۱۴۰۵ <span className="font-bold text-[#e06d69]">Leeo</span> — تمامی حقوق محفوظ است.
           </p>
           <div className="flex items-center gap-4">
             <p className="hidden items-center gap-1.5 text-[11px] text-gray-400 sm:flex">

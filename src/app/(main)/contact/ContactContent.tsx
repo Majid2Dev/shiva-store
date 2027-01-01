@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { BRANCHES, IMG } from '@/lib/data';
 import { Accordion } from '@/components/ui';
 import { CheckCircle, ChevronLeft, Clock, Mail, Phone, Pin, Send } from '@/components/Icons';
+import { CONTACT } from '@/lib/brand';
 
 export default function ContactContent({ embedded = false }: { embedded?: boolean }) {
   const validation = useFormValidation();
@@ -24,7 +25,7 @@ export default function ContactContent({ embedded = false }: { embedded?: boolea
             هر سوالی داری، <span className="text-[#e06d69]">بپرس</span>
           </h1>
           <p className="mx-auto mt-2 max-w-lg text-[12px] leading-7 text-gray-500">
-            تیم پشتیبانی ما هر روز از ۹ صبح تا ۹ شب آماده پاسخگویی است؛ از انتخاب سایز تا پیگیری سفارش.
+            تیم پشتیبانی ما {CONTACT.hours} آماده پاسخگویی است؛ از انتخاب سایز تا پیگیری سفارش.
           </p>
         </div>
 
@@ -133,14 +134,14 @@ export default function ContactContent({ embedded = false }: { embedded?: boolea
             </div>}
 
             <div className="mt-3 grid gap-2 rounded-2xl border border-gray-100 bg-white p-5">
-              <a href="tel:01791513204" className="flex items-center gap-2.5 text-[11px] text-gray-600">
-                <Phone className="h-4 w-4 text-[#e06d69]" /> ۰۱۷۹۱۵۱۳۲۰۴
+              <a href={CONTACT.phoneHref} className="flex items-center gap-2.5 text-[11px] text-gray-600">
+                <Phone className="h-4 w-4 text-[#e06d69]" /> {CONTACT.phoneFa}
               </a>
-              <a href="mailto:info@padmira.ir" dir="ltr" className="flex items-center justify-end gap-2.5 text-[11px] text-gray-600">
-                <Mail className="h-4 w-4 text-[#e06d69]" /> info@padmira.ir
+              <a href={CONTACT.emailHref} dir="ltr" className="flex items-center justify-end gap-2.5 text-[11px] text-gray-600">
+                <Mail className="h-4 w-4 text-[#e06d69]" /> {CONTACT.email}
               </a>
               <p className="flex items-center gap-2.5 text-[11px] text-gray-600">
-                <Clock className="h-4 w-4 text-[#e06d69]" /> شنبه تا پنجشنبه ۹ تا ۲۱
+                <Clock className="h-4 w-4 text-[#e06d69]" /> {CONTACT.hours}
               </p>
             </div>
           </div>
@@ -191,8 +192,8 @@ export default function ContactContent({ embedded = false }: { embedded?: boolea
           <img src={IMG.map} alt="نقشه" className="h-64 w-full object-cover md:h-96" />
           <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/95 px-4 py-3 backdrop-blur">
             <div>
-              <p className="text-[11px] font-bold text-gray-800">شعبه مرکزی گرگان</p>
-              <p className="mt-0.5 text-[9px] text-gray-400">گلستان، گرگان، بلوار خلیج‌فارس، مرکز خرید فروشگاه لیو</p>
+              <p className="text-[11px] font-bold text-gray-800">فروشگاه آنلاین Leeo</p>
+              <p className="mt-0.5 text-[9px] text-gray-400">{CONTACT.address}</p>
             </div>
             <a href="#" className="rounded-lg bg-[#e06d69] px-3 py-2 text-[10px] font-bold text-white">
               مسیریابی

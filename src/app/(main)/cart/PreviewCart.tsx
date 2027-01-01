@@ -8,6 +8,7 @@ import { QtyStepper } from '@/components/ui';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, oldPrice, toFa } from '@/lib/format';
 import {
+import { CONTACT } from '@/lib/brand';
   Bag,
   Check,
   ChevronLeft,
@@ -252,9 +253,9 @@ export function PreviewCart() {
               سوالی درباره سفارش داری؟
             </h4>
             <p className="mt-1.5 text-[10px] leading-5 text-gray-500">
-              کارشناسان ما هر روز از ۹ تا ۲۱ پاسخگوی شما هستند.
+              کارشناسان ما {CONTACT.hours} پاسخگوی شما هستیم.
             </p>
-            <a href="tel:01791513204" className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-[#e06d69]/10 py-2 text-[10px] font-bold text-[#e06d69]">
+            <a href={CONTACT.phoneHref} className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-[#e06d69]/10 py-2 text-[10px] font-bold text-[#e06d69]">
               تماس با پشتیبانی
             </a>
           </div>
@@ -267,7 +268,7 @@ export function PreviewCart() {
           { i: Truck, t: 'ارسال سریع', d: '۲ تا ۴ روز کاری' },
           { i: Refresh, t: 'بازگشت آسان', d: 'تا ۷ روز' },
           { i: Lock, t: 'پرداخت امن', d: 'درگاه شاپرک' },
-          { i: Clock, t: 'پشتیبانی', d: 'هر روز ۹ تا ۲۱' },
+          { i: Clock, t: 'پشتیبانی', d: CONTACT.hours },
         ].map((x) => (
           <div key={x.t} className="flex items-center gap-2.5 rounded-2xl border border-gray-100 bg-white p-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e06d69]/10">

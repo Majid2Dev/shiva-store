@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { LOGOS, STORE_NAME } from '@/lib/brand';
+import {LOGOS, STORE_NAME, CONTACT } from '@/lib/brand';
 import { CartContents, CartSummary } from '@/components/cart/CartView';
 import { useGuestCart } from '@/components/cart/GuestCart';
 import { useShop } from '@/components/cart/ShopProvider';
@@ -446,8 +446,8 @@ export default function Header() {
           </ul>
 
           <div className="flex items-center gap-6">
-            <a href="tel:01791513204" className="flex items-center gap-2 transition-colors hover:text-[#e06d69]">
-              <span className="tracking-wide">۰۱۷۹۱۵۱۳۲۰۴</span>
+            <a href={CONTACT.phoneHref} className="flex items-center gap-2 transition-colors hover:text-[#e06d69]">
+              <span className="tracking-wide">{CONTACT.phoneFa}</span>
               <Phone className="h-4 w-4" />
             </a>
           </div>

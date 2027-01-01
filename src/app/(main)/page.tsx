@@ -16,6 +16,7 @@ import { PRODUCTS } from '@/lib/catalog/preview';
 import { FAQ, IMG, INSTAGRAM, POSTS, TESTIMONIALS } from '@/lib/data';
 import { faNum, toFa } from '@/lib/format';
 import {
+import { CONTACT } from '@/lib/brand';
   Bag,
   Bolt,
   CheckCircle,
@@ -335,8 +336,8 @@ export default async function HomeClassic() {
                 <Phone className="h-5 w-5 text-[#e06d69]" />
               </div>
               <h4 className="text-sm font-extrabold text-gray-800">پشتیبانی آنلاین</h4>
-              <p className="mt-1 text-[11px] leading-6 text-gray-500">هر روز از ۹ صبح تا ۹ شب، آماده پاسخگویی هستیم.</p>
-              <a href="tel:01791513204" className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#e06d69] py-2.5 text-xs font-bold text-white">
+              <p className="mt-1 text-[11px] leading-6 text-gray-500">{CONTACT.hours} آماده پاسخگویی هستیم.</p>
+              <a href={CONTACT.phoneHref} className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#e06d69] py-2.5 text-xs font-bold text-white">
                 چت با پشتیبانی
               </a>
             </div>
