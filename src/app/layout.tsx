@@ -12,7 +12,14 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: { default: STORE_NAME, template: '%s | ' + STORE_NAME },
-  icons: { icon: LOGOS.header, apple: BASE_PATH + '/pwa/icon-180.png' },
+  icons: {
+    icon: [
+      { url: BASE_PATH + '/favicon.ico?v=2', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
+      { url: BASE_PATH + '/favicon-32x32.png?v=2', sizes: '32x32', type: 'image/png' },
+      { url: BASE_PATH + '/favicon-16x16.png?v=2', sizes: '16x16', type: 'image/png' },
+    ],
+    apple: BASE_PATH + '/apple-touch-icon.png?v=2',
+  },
   description:
     'فروشگاه اینترنتی پوشاک لیو. مدل‌های زنانه و مردانه را ببینید و بر اساس سایز، رنگ و دسته‌بندی انتخاب کنید.',
 };

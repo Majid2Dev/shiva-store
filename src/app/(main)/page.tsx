@@ -116,7 +116,7 @@ async function HomeCollections() {
   </>;
 }
 
-export const metadata = { alternates: { canonical: '/' } };
+export const metadata = { title: { absolute: 'فروشگاه لیو | Leeo' }, alternates: { canonical: '/' } };
 
 export default async function HomeClassic() {
   if (process.env.GITHUB_PAGES !== '1') await connection();
