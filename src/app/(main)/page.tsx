@@ -8,24 +8,22 @@ import { listProducts } from '@/lib/catalog/live';
 import { listHomeProductRows } from '@/lib/catalog/home-products';
 import { listCollections } from '@/lib/catalog/collections';
 import { HeroSlider, ScrollRow } from '@/components/storefront/HeroSlider';
-import { ProductCard, BlogCard } from '@/components/storefront/cards';
-import { Accordion, Countdown, SectionHead, Stars } from '@/components/ui';
+import { ProductCard } from '@/components/storefront/cards';
+import { Accordion, Countdown, SectionHead } from '@/components/ui';
 import { Suspense } from 'react';
 import { CollectionLoading, DynamicProductCollection } from '@/components/storefront/DynamicProductCollection';
 import { PRODUCTS } from '@/lib/catalog/preview';
-import { FAQ, IMG, INSTAGRAM, POSTS, TESTIMONIALS } from '@/lib/data';
+import { FAQ, IMG } from '@/lib/data';
 import { faNum, toFa } from '@/lib/format';
-import {
 import { CONTACT } from '@/lib/brand';
+import {
   Bag,
   Bolt,
   CheckCircle,
   ChevronLeft,
-  Heart,
   Instagram,
   Phone,
   Star,
-  Truck,
 } from '@/components/Icons';
 
 function CampaignBanner({ banner, alt, className, imageClassName }: {
@@ -283,17 +281,17 @@ export default async function HomeClassic() {
             {
               n: '۲',
               t: 'پرداخت امن آنلاین',
-              d: 'با هر کارتی از طریق درگاه معتبر شاپرک پرداخت کن؛ یا تو گرگان، گنبد و آق‌قلا هزینه رو درب منزل بپرداز.',
+              d: 'روش‌های پرداخت به‌زودی اعلام می‌شود.',
             },
             {
               n: '۳',
               t: 'بسته‌بندی و ارسال سریع',
-              d: 'سفارشات با بسته‌بندی مخصوص فروشگاه لیو همون روز کاری آماده می‌شه و تحویل شریک لجستیکی می‌شه؛ بین ۲ تا ۵ روز کاری.',
+              d: 'شرایط و زمان ارسال به‌زودی اعلام می‌شود.',
             },
             {
               n: '۴',
-              t: 'تحویل درب منزل + ضمانت',
-              d: 'بسته رو درب خونه تحویل بگیر و با خیال راحت بپوش؛ برای مرجوعی تا ۷ روز پس از دریافت، شرایط بازگشت کالا رو بررسی کن.',
+              t: 'تحویل سفارش',
+              d: 'شرایط تحویل و مرجوعی به‌زودی اعلام می‌شود.',
             },
           ].map((s) => (
             <div key={s.n} className="relative rounded-2xl border border-gray-100 bg-white p-6 text-center">
@@ -350,99 +348,24 @@ export default async function HomeClassic() {
         </div>
       </section>
 
-      {/* ============ چرا فروشگاه لیو ============ */}
+      {/* ============ چرا Leeo ============ */}
       <section className="mx-auto max-w-7xl px-4 py-10">
         <div className="mb-8 text-center">
           <h2 className="text-2xl font-black text-gray-800 md:text-3xl">
-            چرا <span className="text-[#e06d69]">فروشگاه لیو؟</span>
+            چرا <span className="text-[#e06d69]">Leeo؟</span>
           </h2>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <p className="text-2xl font-black text-gray-800">۱۲٬۵۰۰+</p>
-            <p className="mt-1 text-xs font-bold text-gray-700">مشتری راضی</p>
-            <p className="mt-1 text-[11px] leading-6 text-gray-400">خانواده‌هایی که به ما اعتماد کرده‌اند.</p>
-            <div className="mt-4 flex items-center gap-1.5 border-t border-gray-100 pt-3 text-[10px] text-gray-500">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-500" /> ارسال ۲ تا ۴ روزه
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <p className="text-2xl font-black text-gray-800">۴.۹ از ۵</p>
-            <p className="mt-1 text-xs font-bold text-gray-700">میانگین امتیاز</p>
-            <p className="mt-1 text-[11px] leading-6 text-gray-400">از مجموع ۲,۸۴۷ نظر واقعی.</p>
-            <div className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-3">
-              <Stars value={5} className="h-3 w-3" />
-              <span className="text-[10px] font-bold text-emerald-600">۴٫۹</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <p className="text-2xl font-black text-gray-800">۹۸٪</p>
-            <p className="mt-1 text-xs font-bold text-gray-700">خرید مجدد</p>
-            <p className="mt-1 text-[11px] leading-6 text-gray-400">مشتریانی که دوباره از ما خرید کرده‌اند.</p>
-            <div className="mt-4 border-t border-gray-100 pt-3">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-amber-100">
-                <div className="h-full w-[98%] rounded-full bg-amber-400" />
-              </div>
-              <p className="mt-1.5 text-[10px] font-bold text-emerald-600">٪۱۲ نسبت به پارسال</p>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-gray-100 bg-white p-5">
-            <p className="text-2xl font-black text-gray-800">۳۱ شهر</p>
-            <p className="mt-1 text-xs font-bold text-gray-700">تحت پوشش</p>
-            <p className="mt-1 text-[11px] leading-6 text-gray-400">ارسال سریع به سراسر کشور.</p>
-            <div className="mt-4 flex items-center gap-1.5 border-t border-gray-100 pt-3 text-[10px] font-bold text-gray-600">
-              <Truck className="h-3.5 w-3.5 text-[#e06d69]" /> پخش پوشاک
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============ نظرات مشتریان ============ */}
-      <section className="mx-auto max-w-7xl px-4 py-10">
-        <div className="mb-8 text-center">
-          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#e06d69]/10 px-3 py-1.5 text-[11px] font-bold text-[#e06d69]">
-            <Star className="h-2.5 w-2.5" /> حرف دل مشتری‌هامون
-          </span>
-          <h2 className="text-2xl font-black text-gray-800 md:text-3xl">
-            صدای شما، <span className="text-[#e06d69]">افتخار ماست</span>
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-xs leading-6 text-gray-500">
-            بیش از ۱۲ هزار خانواده ایرانی به فروشگاه لیو اعتماد کردند؛ باید با هم چند تجربه واقعی رو بخونیم.
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {TESTIMONIALS.map((t) => (
-            <div key={t.product} className="flex flex-col rounded-2xl border border-gray-100 bg-white p-5">
-              <div className="mb-3 flex items-start justify-between">
-                <span className="text-3xl font-black leading-none text-[#e06d69]/20">”</span>
-                <Stars value={5} className="h-3 w-3" />
-              </div>
-              <p className="flex-1 text-[12px] leading-7 text-gray-600">{t.t}</p>
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#e06d69]/5 px-3 py-2">
-                <Bag className="h-3.5 w-3.5 text-[#e06d69]" />
-                <span className="text-[10px] font-bold text-gray-600">{t.product}</span>
-              </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            { t: 'کالکشن زنانه و مردانه', d: 'کالکشن‌های جدید Leeo به‌زودی عرضه می‌شوند.' },
+            { t: 'خرید آنلاین', d: 'فعلاً فقط آنلاین هستیم؛ به‌زودی لوکیشن دفتر را اعلام می‌کنیم.' },
+            { t: 'پشتیبانی', d: CONTACT.hours },
+          ].map((c) => (
+            <div key={c.t} className="rounded-2xl border border-gray-100 bg-white p-5 text-center">
+              <p className="text-sm font-extrabold text-gray-800">{c.t}</p>
+              <p className="mt-2 text-[11px] leading-6 text-gray-500">{c.d}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* ============ مجله مد ============ */}
-      <section className="mx-auto max-w-7xl px-4 py-10">
-        <SectionHead pill="مجله مد فروشگاه لیو" title="از" accent="مجله مد" subtitle="تازه‌ترین مقاله‌ها درباره استایل، پارچه و خرید هوشمند." href="/blog" linkLabel="همه مقالات" />
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <BlogCard post={POSTS[0]} big />
-          <div className="grid gap-4">
-            {POSTS.slice(1, 4).map((p) => (
-              <BlogCard key={p.id} post={p} />
-            ))}
-          </div>
         </div>
       </section>
 
@@ -457,34 +380,19 @@ export default async function HomeClassic() {
               استایل‌هامون رو{' '}
               <span className="bg-gradient-to-l from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] bg-clip-text text-transparent">از نزدیک</span> ببین!
             </h2>
-            <p className="mt-2 text-xs text-gray-500">۱۲۵,۰۰۰ دنبال‌کننده • ۳۲۰ پست • هر روز یک استایل جدید</p>
+            <p className="mt-2 text-xs text-gray-500">برای اطلاع از کالکشن‌های جدید، Leeo را در اینستاگرام دنبال کنید.</p>
           </div>
           <a
-            href="#"
+            href={CONTACT.instagram}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex items-center gap-2 self-start rounded-full bg-gradient-to-l from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#ee2a7b]/20 md:self-auto"
           >
             <Instagram className="h-4 w-4" />
-            دنبال کردن @padmira.style
+            دنبال کردن {CONTACT.instagramId}
           </a>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {INSTAGRAM.slice(0, 8).map((ig) => (
-            <div key={ig.img} className="group relative overflow-hidden rounded-2xl">
-              <img src={ig.img} alt={ig.cap} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-              <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 via-black/10 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100">
-                <div className="flex w-full items-center justify-between text-[10px] font-bold text-white">
-                  <span className="flex items-center gap-1">
-                    <Heart className="h-3 w-3" /> {ig.likes}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Bag className="h-3 w-3" /> {ig.comments}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
       </section>
     </>
   );

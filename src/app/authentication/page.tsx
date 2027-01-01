@@ -24,10 +24,6 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
           </div>
 
           <div className="mt-3 lg:mt-auto">
-            <span className="hidden items-center gap-1.5 rounded-full lg:inline-flex bg-white/15 px-3 py-1.5 text-[11px] font-bold">
-              <span className="h-1.5 w-1.5 rounded-full bg-white" />
-              بیش از ۱۲,۵۰۰ کاربر فعال
-            </span>
 
             <h2 className="hidden lg:block mt-4 text-2xl font-black leading-[1.5] xl:text-3xl md:leading-[1.4]">
               به خانواده‌ی
@@ -40,7 +36,7 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
 
             <ul className="space-y-1.5 lg:mt-7 lg:space-y-3">
               {[
-                { t: '۱۵٪ تخفیف اولین خرید', d: 'فقط برای اعضای جدید باشگاه فروشگاه لیو' },
+                { t: 'کالکشن زنانه و مردانه', d: 'کالکشن‌های جدید Leeo به‌زودی عرضه می‌شوند' },
                 { t: 'پیگیری آسان سفارش‌ها', d: 'رهگیری مرسولات از پنل کاربری' },
                 { t: 'جمع‌آوری امتیاز با هر خرید', d: 'امتیازها را با تخفیف تبدیل کن' },
               ].map((f) => (
@@ -57,18 +53,6 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
             </ul>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/20 pt-3 text-center lg:mt-auto lg:pt-5">
-            {[
-              { v: '۱۲,۵۰۰', t: 'مشتری راضی' },
-              { v: '+۸۵۰', t: 'محصول متنوع' },
-              { v: '۳۱', t: 'شهر تحت پوشش' },
-            ].map((s) => (
-              <div key={s.t}>
-                <p className="text-base font-black">{s.v}</p>
-                <p className="mt-0.5 text-[9px] text-white/60">{s.t}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -98,7 +82,7 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
             {[
               { i: Shield, t: 'اتصال امن SSL' },
               { i: Lock, t: 'حفظ حریم خصوصی' },
-              { i: Phone, t: 'پشتیبانی ۲۴/۷' },
+              { i: Phone, t: 'پشتیبانی شنبه تا پنجشنبه ۹ تا ۲۰' },
             ].map((x) => (
               <li key={x.t} className="flex items-center gap-2 text-[10px] text-gray-400">
                 <x.i className="h-3.5 w-3.5 text-emerald-500" /> {x.t}

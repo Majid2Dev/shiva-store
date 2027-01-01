@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {LOGOS, CONTACT } from '@/lib/brand';
 import PwaInstall from './PwaInstall';
 import {
-  CheckCircle,
   ChevronLeft,
   ChevronUp,
   Clock,
@@ -20,19 +18,6 @@ import {
 } from '@/components/Icons';
 
 export default function Footer() {
-  const [email, setEmail] = useState('');
-  const [done, setDone] = useState(false);
-  const [err, setErr] = useState('');
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setDone(true);
-      setErr('');
-    } else {
-      setErr('ایمیل را به شکل name@example.com وارد کنید.');
-    }
-  };
 
   return (
     <footer className="mt-14 bg-[#f7f7f8]">
@@ -46,36 +31,11 @@ export default function Footer() {
             <div>
               <h3 className="text-base font-black text-gray-800 md:text-lg">عضو خانواده فروشگاه لیو شو!</h3>
               <p className="mt-1 text-[11px] leading-6 text-gray-500 md:text-xs">
-                تخفیف‌ها و کالکشن‌های جدید را زودتر از همه ببین؛ به‌علاوه ۱۵٪ تخفیف اولین خرید 🎁
+                خبرنامه Leeo به‌زودی فعال می‌شود؛ برای اطلاع از کالکشن‌های جدید ما را در شبکه‌های اجتماعی دنبال کنید.
               </p>
             </div>
           </div>
 
-          <form onSubmit={submit} className="w-full lg:w-auto">
-            {!done ? (
-              <div className="flex w-full gap-2 lg:w-[420px]">
-                <div className="relative flex-1">
-                  <input
-                    value={email}
-                    onChange={(e) => { setEmail(e.target.value); setErr(''); }}
-                    placeholder="ایمیل شما"
-                    className={`w-full rounded-xl border bg-white px-4 py-3 text-sm outline-none transition-all focus:border-[#e06d69] focus:ring-4 focus:ring-[#e06d69]/10 ${
-                      err ? 'border-red-300' : 'border-gray-200'
-                    }`}
-                  />
-                  {err && <p role="alert" className="absolute -bottom-5 right-0 text-[10px] text-red-500">{err}</p>}
-                </div>
-                <button type="submit" className="shrink-0 rounded-xl bg-[#e06d69] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#d45853]">
-                  عضویت
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-700">
-                <CheckCircle className="h-5 w-5" />
-                ثبت شد! کد تخفیف ۱۵٪ برایتان ایمیل شد
-              </div>
-            )}
-          </form>
         </div>
       </div>
 
@@ -122,7 +82,6 @@ export default function Footer() {
             {[
               { t: 'درباره ما', h: '/about' },
               { t: 'تماس با ما', h: '/contact' },
-              { t: 'مجله مد', h: '/blog' },
               { t: 'سوالات متداول', h: '/faq' },
               { t: 'فرصت‌های شغلی', h: '/about' },
               { t: 'فروشنده شوید', h: '/contact' },

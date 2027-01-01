@@ -8,8 +8,8 @@ import { faNum, toFa } from '@/lib/format';
 import { MiniCard } from '@/components/storefront/cards';
 import { Stars } from '@/components/ui';
 import { useShop } from '@/components/cart/ShopProvider';
-import {
 import { CONTACT } from '@/lib/brand';
+import {
   Bag,
   Bell,
   Box,
@@ -60,11 +60,7 @@ const NOTIFS = [
   { t: 'به فروشگاه لیو خوش آمدید', d: 'حساب شما با موفقیت ساخته شد.', time: '۳ روز پیش', read: true },
 ];
 
-const ADDRS = [
-  { t: 'خانه', a: 'گلستان، گرگان، بلوار خلیج‌فارس، کوچه ۱۲، ساختمان نگین', p: '۰۹۱۲۳۴۵۶۷۸۹', def: true },
-  { t: 'محل کار', a: 'گلستان، گرگان، خیابان شهید بهشتی، ساختمان آفتاب، طبقه ۳', p: '۰۹۱۲۳۴۵۶۷۸۹', def: false },
-  { t: 'خانه پدری', a: 'گلستان، گنبد کاووس، خیابان امام خمینی، پلاک ۴۵', p: '۰۹۳۵۱۱۲۲۳۳۴', def: false },
-];
+const ADDRS: { t: string; a: string; p: string; def: boolean }[] = [];
 
 export default function DashboardPage() {
   const { wishlist } = useShop();

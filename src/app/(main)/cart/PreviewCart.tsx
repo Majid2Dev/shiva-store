@@ -7,8 +7,8 @@ import { MiniCard } from '@/components/storefront/cards';
 import { QtyStepper } from '@/components/ui';
 import { PRODUCTS } from '@/lib/catalog/preview';
 import { faNum, oldPrice, toFa } from '@/lib/format';
-import {
 import { CONTACT } from '@/lib/brand';
+import {
   Bag,
   Check,
   ChevronLeft,
@@ -237,8 +237,8 @@ export function PreviewCart() {
             <ul className="mt-3 space-y-2 border-t border-gray-100 pt-3">
               {[
                 { i: Lock, t: 'پرداخت امن' },
-                { i: Refresh, t: '۷ روز مرجوعی' },
-                { i: Shield, t: 'ضمانت اصالت' },
+                { i: Refresh, t: 'مرجوعی: به‌زودی' },
+                { i: Shield, t: 'اصالت کالا' },
               ].map((x) => (
                 <li key={x.t} className="flex items-center gap-2 text-[10px] text-gray-500">
                   <x.i className="h-3.5 w-3.5 text-[#e06d69]" /> {x.t}
@@ -265,8 +265,8 @@ export function PreviewCart() {
       {/* نوار مزیت‌ها */}
       <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          { i: Truck, t: 'ارسال سریع', d: '۲ تا ۴ روز کاری' },
-          { i: Refresh, t: 'بازگشت آسان', d: 'تا ۷ روز' },
+          { i: Truck, t: 'ارسال', d: 'به‌زودی اعلام می‌شود' },
+          { i: Refresh, t: 'مرجوعی', d: 'به‌زودی اعلام می‌شود' },
           { i: Lock, t: 'پرداخت امن', d: 'درگاه شاپرک' },
           { i: Clock, t: 'پشتیبانی', d: CONTACT.hours },
         ].map((x) => (

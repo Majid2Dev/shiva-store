@@ -27,7 +27,6 @@ const RAW_IMG = {
   map: '/images/site/map.jpg',
   storeFront: '/images/site/store-front.jpg',
   atelier: '/images/site/atelier.webp',
-  niloo: '/images/site/niloo.webp',
   showroom: '/images/site/showroom.jpg',
   interior: '/images/site/interior.webp',
   bale: '/images/site/bale.png',

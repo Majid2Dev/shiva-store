@@ -416,7 +416,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
               {[
                 { i: Truck, t: 'ارسال سریع', d: '۲ تا ۵ روز کاری' },
                 { i: Refresh, t: 'ضمانت بازگشت', d: 'طبق شرایط مرجوعی' },
-                { i: Shield, t: 'ضمانت اصالت', d: 'تضمین اصل بودن کالا' },
+                { i: Shield, t: 'اصالت کالا', d: 'به‌زودی اعلام می‌شود' },
                 { i: Star, t: 'پرداخت امن', d: 'درگاه معتبر شاپرک' },
               ].map((t) => (
                 <div key={t.t} className="flex flex-col items-center gap-1.5 rounded-xl border border-gray-100 bg-white py-3">
@@ -565,7 +565,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
                 {[
                   { q: 'این مدل آستر دارد؟', a: 'بله، آستر ویسکوز دارد و کاملاً ضدحساسیت است.' },
                   { q: 'برای قد ۱۷۰ سایز L مناسبه؟', a: 'بله، قد لباس ۹۵ سانتی‌متر است و برای قد ۱۶۵ تا ۱۷۲ سایز L مناسب است.' },
-                  { q: 'امکان تعویض سایز هست؟', a: 'تا ۷ روز بدون قید و شرط تعویض سایز انجام می‌شود.' },
+                  { q: 'امکان تعویض سایز هست؟', a: 'شرایط تعویض سایز به‌زودی اعلام می‌شود.' },
                 ].map((x) => (
                   <div key={x.q} className="rounded-xl border border-gray-100 p-4">
                     <p className="flex items-center gap-2 text-[11px] font-bold text-gray-800">
