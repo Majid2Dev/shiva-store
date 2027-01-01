@@ -22,7 +22,7 @@ import {
   Truck,
 } from '@/components/Icons';
 
-const SAVED = { name: 'شومیز لینن زارا عنابی', price: 524650, img: PRODUCTS[9].img };
+const SAVED = { name: 'شومیز لینن زارا عنابی', price: 524650, img: PRODUCTS.find((p) => p.slug === 'shomiz-linen-zara')?.img ?? PRODUCTS[0].img };
 
 export function PreviewCart() {
   const { items, setQty, remove, clear, total } = useShop();

@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: base + '/',
     name: STORE_NAME,
     short_name: 'لیو',
-    description: 'فروشگاه آنلاین پوشاک، کیف و کفش لیو',
+    description: 'فروشگاه آنلاین پوشاک زنانه و مردانه لیو',
     lang: 'fa',
     dir: 'rtl',
     display: 'standalone',

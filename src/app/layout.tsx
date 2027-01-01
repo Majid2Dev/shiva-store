@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: { default: STORE_NAME, template: '%s | ' + STORE_NAME },
   icons: { icon: LOGOS.header, apple: BASE_PATH + '/pwa/icon-180.png' },
   description:
-    'فروشگاه اینترنتی پوشاک لیو. مدل‌های زنانه و مردانه، کیف و کفش را ببینید و بر اساس سایز، رنگ و دسته‌بندی انتخاب کنید.',
+    'فروشگاه اینترنتی پوشاک لیو. مدل‌های زنانه و مردانه را ببینید و بر اساس سایز، رنگ و دسته‌بندی انتخاب کنید.',
 };
 
 export const viewport: Viewport = { themeColor: '#f4f4f6' };

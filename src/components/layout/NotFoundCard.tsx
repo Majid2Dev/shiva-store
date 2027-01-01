@@ -40,12 +40,11 @@ export function NotFoundCard() {
           <p className="mb-3 text-[11px] font-bold text-gray-600">شاید دنبال این‌ها بودید:</p>
           <div className="flex flex-wrap justify-center gap-2">
             {[
-              { t: 'مانتو و پالتو', h: '/category' },
+              { t: 'زنانه', h: '/category' },
+              { t: 'مردانه', h: '/category' },
               { t: 'کت جین', h: '/products' },
               { t: 'ست بافت', h: '/products' },
-              { t: 'کفش ورزشی', h: '/products' },
               { t: 'تخفیفات امروز', h: '/products?onSale=true' },
-              { t: 'کالکشن پاییزه', h: '/home-editorial' },
             ].map((c) => (
               <Link
                 key={c.t}

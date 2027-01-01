@@ -10,9 +10,9 @@ import { Bag, Check, Gift, Refresh, Shield, Wallet } from '@/components/Icons';
 export function OutfitBuilder() {
   const { add, notify } = useShop();
   const steps = [
-    { t: 'بالاتنه', ids: [0, 2, 7] },
-    { t: 'پایین‌تنه', ids: [5, 9, 3] },
-    { t: 'بالاپوش', ids: [6, 1, 4] },
+    { t: 'بالاتنه', ids: [4, 2, 0] },
+    { t: 'پایین‌تنه', ids: [1, 3] },
+    { t: 'بالاپوش', ids: [3, 0, 2] },
   ];
 
   const [step, setStep] = useState(0);

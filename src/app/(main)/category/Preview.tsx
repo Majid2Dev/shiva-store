@@ -18,13 +18,6 @@ const PRICES = [
   { k: 'بالای ۳٬۰۰۰٬۰۰۰', min: 3000000, max: 99999999 },
 ];
 
-const SUBS = [
-  { name: 'مانتو پاییزه', count: 24, img: IMG.shirt },
-  { name: 'مانتو اداری', count: 15, img: IMG.knit },
-  { name: 'پالتو زمستانی', count: 15, img: IMG.mom },
-  { name: 'مانتو جلوباز', count: 12, img: IMG.set },
-];
-
 export default function CategoryPage() {
   const { wishlist, toggleWish, add } = useShop();
   const [price, setPrice] = useState(0);
@@ -49,7 +42,7 @@ export default function CategoryPage() {
         <ChevronLeft className="h-3 w-3" />
         <Link href="/products" className="hover:text-[#e06d69]">فروشگاه</Link>
         <ChevronLeft className="h-3 w-3" />
-        <span className="text-gray-600">زنانه / مانتو و پالتو</span>
+        <span className="text-gray-600">زنانه</span>
       </nav>
 
       {/* هدر دسته */}
@@ -60,10 +53,10 @@ export default function CategoryPage() {
               کالکشن پاییزه ۱۴۰۵
             </span>
             <h1 className="text-2xl font-black text-gray-800 md:text-3xl">
-              مانتو و <span className="text-[#e06d69]">پالتو</span>
+              پوشاک <span className="text-[#e06d69]">زنانه</span>
             </h1>
             <p className="mt-2 max-w-md text-[12px] leading-6 text-gray-600">
-              از مانتوی اداری تا پالتوی پشمی؛ همه در یک جا با سایزبندی کامل و ارسال رایگان.
+              کالکشن‌های پوشاک زنانه Leeo را در این دسته ببینید.
             </p>
           </div>
           <div className="relative hidden h-32 w-40 shrink-0 md:block">
@@ -71,20 +64,6 @@ export default function CategoryPage() {
             <img src={IMG.shirt} alt="" className="absolute right-0 top-4 h-24 w-20 rounded-2xl object-cover shadow-lg" />
           </div>
         </div>
-      </div>
-
-      {/* زیردسته‌ها */}
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {SUBS.map((s) => (
-          <Link key={s.name} href="/products" className="group relative overflow-hidden rounded-2xl">
-            <img src={s.img} alt={s.name} className="h-24 w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between text-white">
-              <span className="text-[11px] font-bold">{s.name}</span>
-              <span className="text-[9px] text-white/70">{toFa(s.count)} محصول</span>
-            </div>
-          </Link>
-        ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">

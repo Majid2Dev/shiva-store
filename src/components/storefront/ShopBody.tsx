@@ -11,14 +11,7 @@ import { ShopCard } from '@/components/storefront/cards';
 import { ProductGridSkeleton } from '@/components/Skeleton';
 import { ChevronDown, ChevronLeft, ChevronRight, Filter, Grid, List, Search } from '@/components/Icons';
 
-const CATS = [
-  { n: 'همه محصولات', c: 12 },
-  { n: 'زنانه', c: 45 },
-  { n: 'مردانه', c: 32 },
-  { n: 'بچگانه', c: 58 },
-  { n: 'کفش', c: 34 },
-  { n: 'اکسسوری', c: 19 },
-];
+const CATS = ['همه محصولات', 'زنانه', 'مردانه'];
 
 const SORTS = ['جدیدترین', 'ارزان‌ترین', 'گران‌ترین', 'محبوب‌ترین', 'بیشترین تخفیف'];
 
@@ -36,7 +29,8 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
   const [sort, setSort] = useState('جدیدترین');
   const [sortOpen, setSortOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [cat, setCat] = useState(preview ? 'همه محصولات' : initialCategory);
+  const initialCat = preview ? 'همه محصولات' : categories.some(item => item.id === initialCategory) ? initialCategory : '';
+  const [cat, setCat] = useState(initialCat);
   const [query, setQuery] = useState(initialSearch);
   const [min, setMin] = useState(0);
   const [max, setMax] = useState(10000000);
@@ -118,7 +112,7 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
     }, Math.min(nextExpiry - Date.now(), 2_147_483_647));
     return () => clearTimeout(timer);
   }, [nextExpiry, expiredThrough]);
-  const categoryChoices = preview ? CATS.map(item => ({ ...item, id: item.n })) :
+  const categoryChoices = preview ? CATS.map(n => ({ n, id: n, c: n === 'همه محصولات' ? PRODUCTS.length : PRODUCTS.filter(p => p.cat === n).length })) :
     [{ n: 'همه محصولات', id: '', c: undefined }, ...categories.map(item => ({ n: item.name, id: item.id, c: undefined }))];
 
   const availableFacets = result?.category === cat ? result.data?.facets ?? [] : [];
@@ -402,7 +396,7 @@ export function ShopBody({ categories = [], initialCategory = '', initialSearch 
               <p className="text-sm font-bold text-gray-700">محصولی با این فیلترها پیدا نشد</p>
               <button
                 onClick={() => {
-                  setCat(preview ? 'همه محصولات' : initialCategory);
+                  setCat(initialCat);
                   setFacets({});
                   setFacetMessage('');
                   setPage(1);

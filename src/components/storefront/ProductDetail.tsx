@@ -62,7 +62,7 @@ type Catalog = { reviews?: Review[] | null; variants: DetailVariant[]; categoryS
 export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; catalog?: Catalog; initialVariantId?: string }) {
   const guestCart = useGuestCart();
   const { add, wishlist, toggleWish, notify } = useShop();
-  const gallery = p.gallery ?? [p.img, PRODUCTS[0].img, PRODUCTS[3].img, PRODUCTS[6].img, PRODUCTS[8].img];
+  const gallery = p.gallery ?? [p.img, ...PRODUCTS.filter((item) => item.id !== p.id).slice(0, 4).map((item) => item.img)];
   const [img, setImg] = useState(0);
   const zoomDialog = useRef<HTMLDialogElement>(null);
   const purchaseButton = useRef<HTMLDivElement>(null);
@@ -517,47 +517,7 @@ export function ProductDetail({ p, catalog, initialVariantId }: { p: Product; ca
             )}
 
             {tab === 'reviews' && (catalog ? <ProductFeedback key="review" kind="review" product={String(p.id)} slug={p.slug} href={productHref(p, initialVariantId)} reviews={catalog.reviews ?? null} /> : (
-              <div>
-                <div className="mb-5 flex flex-wrap items-center gap-6 rounded-2xl bg-[#f7f7f8] p-4">
-                  <div className="text-center">
-                    <p className="text-2xl font-black text-gray-800">{toFa(p.rating.toFixed(1))}</p>
-                    <Stars value={p.rating} className="mt-1 h-3 w-3" />
-                    <p className="mt-1 text-[9px] text-gray-400">از {toFa(p.reviews)} نظر</p>
-                  </div>
-                  <div className="flex-1 space-y-1.5">
-                    {[5, 4, 3, 2, 1].map((s) => (
-                      <div key={s} className="flex items-center gap-2">
-                        <span className="w-3 text-[9px] text-gray-400">{toFa(s)}</span>
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200">
-                          <div className="h-full rounded-full bg-amber-400" style={{ width: `${s === 5 ? 78 : s === 4 ? 15 : s === 3 ? 5 : 1}%` }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {[
-                    { n: 'نگار م.', d: '۲ روز پیش', t: 'پارچه‌اش خیلی خوش‌دست و باکلاسه، دقیقاً همون کرمی که تو عکس بود. سایز M برای قد ۱۶۸ کاملاً اندازه بود.' },
-                    { n: 'سمیرا ک.', d: '۵ روز پیش', t: 'دوختش تمیزه و آستر داره که خیلی مهمه. فقط کمی بلندتر از تصورم بود که با کفش پاشنه‌دار عالی شد.' },
-                    { n: 'الهام ر.', d: '۱ هفته پیش', t: 'بسته‌بندی خیلی شیک بود، انگار هدیه گرفته باشی. ارسال هم دو روزه رسید.' },
-                  ].map((r) => (
-                    <div key={r.n} className="rounded-xl border border-gray-100 p-4">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="flex items-center gap-2 text-[11px] font-bold text-gray-800">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e06d69]/10 text-[9px] text-[#e06d69]">
-                            {r.n[0]}
-                          </span>
-                          {r.n}
-                        </span>
-                        <Stars value={5} className="h-2.5 w-2.5" />
-                      </div>
-                      <p className="text-[11px] leading-6 text-gray-600">{r.t}</p>
-                      <p className="mt-2 text-[9px] text-gray-400">{r.d}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <p className="rounded-xl border border-gray-100 p-4 text-[11px] leading-6 text-gray-600">نظرات مشتریان به‌زودی در این بخش نمایش داده می‌شود.</p>
             ))}
 
             {tab === 'qa' && (catalog ? <ProductFeedback key="question" kind="question" product={String(p.id)} slug={p.slug} href={productHref(p, initialVariantId)} reviews={null} /> : (

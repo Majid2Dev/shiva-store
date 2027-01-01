@@ -6,6 +6,25 @@ export type StoreCategory = {
   displayOrder: number;
 };
 
+/* Leeo فقط پوشاک زنانه و مردانه دارد؛ دسته‌های دیگر پنل و زیرمجموعه‌هایشان نمایش داده نمی‌شوند. */
+const HIDDEN_CATEGORY = /بچگانه|اکسسوری|کفش|کتانی|صندل/;
+
+export function visibleCategories(categories: StoreCategory[]): StoreCategory[] {
+  const byId = new Map(categories.map(category => [category.id, category]));
+  return categories.filter(category => {
+    const chain: StoreCategory[] = [];
+    let current: StoreCategory | undefined = category;
+    while (current && chain.length <= categories.length) {
+      chain.push(current);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+    const root = chain[chain.length - 1];
+    if (!root || root.parentId !== null) return false;
+    if (!/(زنانه|مردانه)/.test(root.name)) return false;
+    return !chain.some(item => HIDDEN_CATEGORY.test(item.name));
+  });
+}
+
 export function categoryHref(slug?: string, categories: StoreCategory[] = []) {
   if (!slug) return '/category/';
   const segments = [slug];

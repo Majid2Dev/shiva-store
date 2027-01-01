@@ -6,14 +6,10 @@ import { toFa } from '@/lib/format';
 import { MarketCard } from '@/components/storefront/cards';
 import { ChevronDown } from '@/components/Icons';
 
-const CHIPS = [
-  { k: 'همه', n: 12 },
-  { k: 'بافت و پلیور', n: 3 },
-  { k: 'تاپ و بلوز', n: 3 },
-  { k: 'کت و مانتو', n: 3 },
-  { k: 'شلوار', n: 1 },
-  { k: 'بچگانه', n: 2 },
-];
+const CHIPS = ['همه', 'زنانه', 'مردانه'].map((k) => ({
+  k,
+  n: k === 'همه' ? PRODUCTS.length : PRODUCTS.filter((p) => p.cat === k).length,
+}));
 
 const SORTS = ['پیشنهادی', 'ارزان‌ترین', 'گران‌ترین', 'بیشترین تخفیف', 'محبوب‌ترین'];
 
@@ -23,7 +19,7 @@ export function CatalogGrid() {
   const [sortOpen, setSortOpen] = useState(false);
   const [more, setMore] = useState(false);
 
-  let list = PRODUCTS.filter((p) => chip === 'همه' || p.group === chip);
+  let list = PRODUCTS.filter((p) => chip === 'همه' || p.cat === chip);
   if (sort === 'ارزان‌ترین') list = [...list].sort((a, b) => a.price - b.price);
   if (sort === 'گران‌ترین') list = [...list].sort((a, b) => b.price - a.price);
   if (sort === 'بیشترین تخفیف') list = [...list].sort((a, b) => b.discount - a.discount);

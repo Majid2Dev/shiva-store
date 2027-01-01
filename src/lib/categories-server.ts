@@ -4,7 +4,7 @@ import { cache } from 'react';
 
 import { imageUrl } from '@/lib/catalog/live';
 import { callLeeoApi } from '@/api/callLeeoApi';
-import type { StoreCategory } from '@/lib/categories';
+import { visibleCategories, type StoreCategory } from '@/lib/categories';
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -62,5 +62,5 @@ export const getCategories = cache(async (): Promise<StoreCategory[]> => {
     afterId = cursor;
   }
 
-  return [...items.values()].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name, 'fa'));
+  return visibleCategories([...items.values()].sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name, 'fa')));
 });

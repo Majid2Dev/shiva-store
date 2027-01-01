@@ -22,7 +22,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             از بافت‌های پاییزی تا ست‌های رسمی؛ هر چیزی که برای یک کمد کامل لازم داری، در دسته‌بندی‌های زیر جمع شده است.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {['زنانه', 'مردانه', 'بچگانه', 'کفش و صندل', 'خانه و آشپزخانه', 'بهداشتی', 'تخفیفات'].map((t) => (
+            {['زنانه', 'مردانه'].map((t) => (
               <span key={t} className="rounded-full bg-[#f1f1f4] px-4 py-2 text-[11px] font-bold text-gray-600">
                 {t}
               </span>
