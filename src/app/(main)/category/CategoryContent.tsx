@@ -38,15 +38,27 @@ export async function CategoryContent({ slug }: { slug?: string }) {
         <span aria-current="page" className="text-gray-600">{title}</span>
       </nav>
 
-      <div className="mb-4 md:mb-5 md:overflow-hidden md:rounded-[28px] md:bg-gradient-to-l md:from-[#fdf1f1] md:to-[#fae6e5] md:p-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <h1 className="text-lg font-black text-gray-800 md:text-3xl">{title}</h1>
-          <div className="relative hidden h-32 w-40 shrink-0 md:block">
-            <img src={IMG.set} alt="" className="absolute left-8 top-0 h-28 w-24 rounded-2xl object-cover shadow-lg" />
-            <img src={IMG.shirt} alt="" className="absolute right-0 top-4 h-24 w-20 rounded-2xl object-cover shadow-lg" />
+      {(() => {
+        const banner = selected ? pictures.get(selected.slug) : undefined;
+        const bannerSrc = banner?.desktop ?? banner?.mobile;
+        if (!bannerSrc) {
+          return (
+            <div className="mb-4 md:mb-5">
+              <h1 className="text-lg font-black text-gray-800 md:text-3xl">{title}</h1>
+            </div>
+          );
+        }
+        const darkTitle = /مردانه/.test(selected?.name ?? '');
+        return (
+          <div className="relative mb-4 overflow-hidden rounded-[28px] md:mb-5">
+            <picture>
+              {banner?.mobile && <source media="(max-width: 767px)" srcSet={banner.mobile} />}
+              <img src={bannerSrc} alt={title} className="h-44 w-full object-cover object-top md:h-64" />
+            </picture>
+            <h1 className={`absolute inset-x-5 top-5 text-xl font-black md:inset-x-8 md:top-8 md:text-3xl ${darkTitle ? 'text-white' : 'text-[#4a2c1a]'}`}>{title}</h1>
           </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {selected && <Suspense fallback={<CollectionLoading />}><CollectionsAt placement="CategoryPage" targetId={selected.id} /></Suspense>}
       {children?.length ? (
@@ -55,8 +67,8 @@ export async function CategoryContent({ slug }: { slug?: string }) {
             <Link key={category.id} href={categoryHref(category.slug, categories ?? [])}
               className="group relative flex min-h-16 items-center gap-3 overflow-hidden rounded-2xl border border-gray-200 bg-white px-3 py-2 hover:border-[#d98783] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a33e3c] md:block md:border-0 md:p-0">
               <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#fbefef] text-[#a33e3c] md:hidden">
-                {pictures.has(category.slug)
-                  ? <img src={pictures.get(category.slug)} alt="" loading="lazy" className="size-full object-cover" />
+                {pictures.get(category.slug)?.mobile || pictures.get(category.slug)?.desktop
+                  ? <img src={pictures.get(category.slug)?.mobile ?? pictures.get(category.slug)?.desktop} alt="" loading="lazy" className="size-full object-cover" />
                   : <Grid aria-hidden="true" className="size-5" />}
               </span>
               <img src={images[index % images.length]} alt="" loading="lazy" className="hidden h-24 w-full object-cover transition-transform duration-700 group-hover:scale-110 md:block" />

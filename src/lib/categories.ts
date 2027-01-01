@@ -25,19 +25,39 @@ export function visibleCategories(categories: StoreCategory[]): StoreCategory[] 
   });
 }
 
+/* اسلاگ‌های پنل نمونه‌اند؛ آدرس عمومی سایت اسلاگ خوانا دارد و نگاشت در فرانت انجام می‌شود. */
+const PUBLIC_SLUG: Record<string, string> = {
+  'leeo-sample-category-1': 'women',
+  'leeo-sample-category-2': 'men',
+  'leeo-sample-category-3': 'winter',
+  'leeo-sample-category-4': 'spring-eid',
+};
+const API_SLUG: Record<string, string> = Object.fromEntries(
+  Object.entries(PUBLIC_SLUG).map(([api, pub]) => [pub, api]),
+);
+
+export function publicCategorySlug(slug: string): string {
+  return PUBLIC_SLUG[slug] ?? slug;
+}
+
+export function apiCategorySlug(slug: string): string {
+  return API_SLUG[slug] ?? slug;
+}
+
 export function categoryHref(slug?: string, categories: StoreCategory[] = []) {
   if (!slug) return '/category/';
-  const segments = [slug];
-  const visited = new Set(segments);
-  let parentId = categories.find(category => category.slug === slug)?.parentId;
+  const apiSlug = apiCategorySlug(slug);
+  const segments = [publicCategorySlug(apiSlug)];
+  const visited = new Set([apiSlug]);
+  let parentId = categories.find(category => category.slug === apiSlug)?.parentId;
   while (parentId) {
     const parent = categories.find(category => category.id === parentId);
     if (!parent || visited.has(parent.slug)) break;
     visited.add(parent.slug);
-    segments.unshift(parent.slug);
+    segments.unshift(publicCategorySlug(parent.slug));
     parentId = parent.parentId;
   }
   return process.env.NEXT_PUBLIC_STATIC_PREVIEW === '1'
-    ? '/category/?' + new URLSearchParams({ slug })
+    ? '/category/?' + new URLSearchParams({ slug: segments[segments.length - 1] })
     : '/category/' + segments.map(encodeURIComponent).join('/') + '/';
 }

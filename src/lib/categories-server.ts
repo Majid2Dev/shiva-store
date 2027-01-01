@@ -16,16 +16,18 @@ function categoryId(value: unknown): string | null {
   return /^[1-9][0-9]*$/.test(String(value)) ? String(value) : null;
 }
 
+export type CategoryPictures = { desktop?: string; mobile?: string };
+
 export async function getCategoryPictures() {
   const result = await callLeeoApi('/v1/Category/GetCategoryHome', { signal: AbortSignal.timeout(1500) }).catch(() => null);
-  const pictures = new Map<string, string>();
+  const pictures = new Map<string, CategoryPictures>();
   if (!record(result) || result.isSuccess !== true || !Array.isArray(result.data)) return pictures;
 
   for (const row of result.data) {
     if (!record(row) || typeof row.slug !== 'string') continue;
-    const value = row.mobilePicture || row.desktopPicture;
-    const url = typeof value === 'string' ? imageUrl(value) : undefined;
-    if (url) pictures.set(row.slug, url);
+    const desktop = typeof row.desktopPicture === 'string' ? imageUrl(row.desktopPicture) : undefined;
+    const mobile = typeof row.mobilePicture === 'string' ? imageUrl(row.mobilePicture) : undefined;
+    if (desktop || mobile) pictures.set(row.slug, { desktop, mobile });
   }
   return pictures;
 }

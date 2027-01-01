@@ -115,10 +115,10 @@ export default function Footer() {
           </FooterCol>
 
           <FooterCol title="دسته‌بندی‌ها">
-            {['زنانه', 'مردانه'].map((t) => (
-              <li key={t}>
-                <Link href="/category" className="text-gray-600 transition-colors hover:text-[#e06d69]">
-                  {t}
+            {[{ t: 'زنانه', h: '/category/women/' }, { t: 'مردانه', h: '/category/men/' }].map((l) => (
+              <li key={l.t}>
+                <Link href={l.h} className="text-gray-600 transition-colors hover:text-[#e06d69]">
+                  {l.t}
                 </Link>
               </li>
             ))}

@@ -15,7 +15,7 @@ export const CONTACT = {
   emailHref: 'mailto:Info@Leeo.ir',
   hours: 'شنبه تا پنجشنبه، ۹ صبح تا ۲۰',
   address: 'فعلاً فقط آنلاین هستیم؛ به‌زودی لوکیشن دفتر را اعلام می‌کنیم',
-  instagram: 'https://www.instagram.com/leeo.collection.ir',
+  instagram: 'https://instagram.com/leeo.collection.ir',
   instagramId: '@leeo.collection.ir',
   telegram: 'https://t.me/LeeoCollection',
   bale: 'https://ble.ir/leeocollection',
